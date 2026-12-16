@@ -242,10 +242,12 @@ function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,o
   <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
 
 function App(){
- const[projects,setProjects]=useState([demo,kuchnia,lazienka]),[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
+ const[projects,setProjects]=useState([demo,kuchnia,lazienka]),[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[stick,setStick]=useState({}),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
  const P=projects.find(p=>p.id===pid),L=P&&lat(P),V=P&&P.versions.find(x=>x.n===ver)||L,isL=P&&ver===L.n;
  const all=projects.filter(p=>!p.archived).flatMap(p=>p.notes.filter(n=>n.kind!=='comment').map(n=>({p,n}))),stL=({p,n})=>st(n,lat(p).n);
- const todo=all.filter(e=>stL(e)==='open'),doneL=all.filter(e=>stL(e)!=='open');
+ const kk=({p,n})=>p.id+'-'+n.id,inL=(e,w)=>stick[kk(e)]?stick[kk(e)]===w:(stL(e)==='open')===(w==='todo');
+ const todo=all.filter(e=>inL(e,'todo')),doneL=all.filter(e=>inL(e,'done')),todoN=all.filter(e=>stL(e)==='open').length,doneN=all.length-todoN;
+ useEffect(()=>setStick({}),[lt,tab,pid]);
  useEffect(()=>{const id=d?'mthread':'thread';if((d?d.sel:(sel||tx))&&innerWidth<900)setTimeout(()=>{const e=document.getElementById(id);e&&e.scrollIntoView({behavior:'smooth',block:'nearest'})},60)},[sel,tx,d&&d.sel]);
  useEffect(()=>{document.documentElement.setAttribute('data-theme',thm);try{localStorage.setItem('ps-theme',thm)}catch(e){}},[thm]);
  const addRef=useRef(null),nph=P&&P.insp?P.insp.photos.length:0;
@@ -254,7 +256,7 @@ function App(){
  const setProj=(id,fn)=>setProjects(ps=>ps.map(p=>p.id===id?fn(p):p));
  const upd=(id,nid,fn)=>setProj(id,p=>({...p,notes:p.notes.map(n=>n.id===nid?fn(n):n)}));
  const add=(id,nid,x)=>upd(id,nid,n=>({...n,thread:[...n.thread,{t:'msg',a:'Stolarz',x,d:new Date().toISOString()}]}));
- const setStatus=(p,nid,k)=>{const nv=lat(p).n,now=new Date().toISOString();
+ const setStatus=(p,nid,k)=>{const nv=lat(p).n,now=new Date().toISOString(),sk=p.id+'-'+nid;if(tab==='todo'&&!P)setStick(o=>o[sk]?o:{...o,[sk]:lt});
   upd(p.id,nid,n=>{let a=n.addedIn,c=n.closedIn,x,kind='issue';
    if(k==='info'){kind='comment';x='Oznaczono jako komentarz'}
    else if(k==='open'){a=null;c=null;x='Przywrócono do poprawy'}
@@ -315,7 +317,7 @@ function App(){
    <div><b>${lbl(n)}</b> <span class="bd">${s==='open'?'Do poprawy':s==='done'?'Uwzględniono w wersji '+n.addedIn:'Zamknięte'}</span><p>${n.thread[0].x}</p><span class="meta">${p.name} · Nr ${n.id} · Ujęcie ${n.shot} · Wersja ${n.from} · ${n.thread.filter(m=>m.t==='msg').length-1} odp.</span></div></button>
   <div class="side"><button class="ico" title="Otwórz w projekcie" aria-label="Otwórz w projekcie" onClick=${()=>openProj(p,n)}>↗</button></div></div>${ex&&Exp(p,n)}</div>`};
  const Todo=()=>{const Ls=lt==='todo'?todo:doneL;return html`<div><div class="bar"><h1>Lista uwag</h1><div class="seg">
-  <button class=${lt==='todo'?'on':''} onClick=${()=>setLt('todo')}>Do zrobienia (${todo.length})</button><button class=${lt==='done'?'on':''} onClick=${()=>setLt('done')}>Zrobione (${doneL.length})</button></div></div>
+  <button class=${lt==='todo'?'on':''} onClick=${()=>setLt('todo')}>Do zrobienia (${todoN})</button><button class=${lt==='done'?'on':''} onClick=${()=>setLt('done')}>Zrobione (${doneN})</button></div></div>
   ${Ls.length?html`<div class="list">${Ls.map(e=>Item(e))}</div>`:html`<div class="empty">${!projects.length?'Brak projektów. Utwórz pierwszy w zakładce „Projekty”.':lt==='todo'?'Brak uwag do poprawy.':'Nic jeszcze nie zrobiono.'}</div>`}</div>`};
  const List=()=>{const act=projects.filter(p=>!p.archived),arc=projects.filter(p=>p.archived),Ls=pt==='active'?act:arc;
   return html`<div><div class="bar"><h1>Projekty</h1><div class="acts"><div class="seg"><button class=${pt==='active'?'on':''} onClick=${()=>setPt('active')}>Aktywne (${act.length})</button><button class=${pt==='arch'?'on':''} onClick=${()=>setPt('arch')}>Zarchiwizowane (${arc.length})</button></div>
@@ -442,7 +444,7 @@ function App(){
 
  const target=P||(projects.length===1?projects[0]:null);
  return html`<div class="wrap"><header><span class="logo"><i class="lg">S</i>Panel stolarza</span>
-  <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todo.length?' ('+todo.length+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty</button></nav>
+  <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty</button></nav>
   <button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>
   </header>
   ${tab==='todo'?Todo():P?Detail():List()}${d&&Modal()}${np&&NewProj()}${lb!=null&&P&&Lightbox()}</div>`}
