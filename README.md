@@ -1,0 +1,40 @@
+# Panel stolarza
+
+Panel do obsługi uwag klienta na wizualizacjach mebli: pinezki na zdjęciach, wersje projektu, wątki, lista „Do zrobienia / Zrobione”, logowanie przez Supabase.
+
+Strona jest statyczna (bez budowania). Cloudflare Pages publikuje ją z gałęzi `main`.
+
+## Struktura
+
+```
+index.html            szkielet strony, dołącza style i skrypty
+css/style.css         wygląd (motyw jasny i ciemny)
+img/                  zdjęcia przykładowych projektów
+js/config.js          adres projektu Supabase i klucz publiczny
+js/utils.js           wspólne narzędzia: React + htm, formatowanie, statusy uwag
+js/demo-data.js       przykładowe projekty
+js/pin-match.js       automatyczne dopasowanie pinezek do nowego zdjęcia
+js/components.js      komponenty: edycja nazwy, pinezka, zdjęcie z pinezkami, wątek
+js/app.js             główny panel: lista uwag, projekty, wersje, okna
+js/auth.js            logowanie, sesja i rola użytkownika
+js/main.js            start aplikacji
+supabase/migrations/  baza danych (tabele, reguły dostępu)
+```
+
+Skrypty to zwykłe pliki `<script src>` ładowane po kolei. Kolejność w `index.html` ma znaczenie: późniejsze pliki korzystają z tego, co zdefiniowały wcześniejsze.
+
+## Uruchomienie na komputerze
+
+Najlepiej przez prosty serwer lokalny, np. w folderze projektu:
+
+```bash
+python3 -m http.server 8000
+```
+
+i otwórz http://localhost:8000.
+
+Otwarcie `index.html` podwójnym kliknięciem też działa, ale przeglądarka blokuje wtedy odczyt pikseli zdjęć z dysku, więc nie działa automatyczne dopasowanie pinezek przy wgrywaniu nowej wersji. Na stronie w Cloudflare działa normalnie.
+
+## Praca z repozytorium
+
+Każda zmiana trafia na osobną gałąź i do `main` przez pull request.
