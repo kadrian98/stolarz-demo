@@ -242,12 +242,12 @@ function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,o
   <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
 
 function App(){
- const[projects,setProjects]=useState([demo,kuchnia,lazienka]),[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[stick,setStick]=useState({}),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
+ const[projects,setProjects]=useState([demo,kuchnia,lazienka]),[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
  const P=projects.find(p=>p.id===pid),L=P&&lat(P),V=P&&P.versions.find(x=>x.n===ver)||L,isL=P&&ver===L.n;
  const all=projects.filter(p=>!p.archived).flatMap(p=>p.notes.filter(n=>n.kind!=='comment').map(n=>({p,n}))),stL=({p,n})=>st(n,lat(p).n);
- const kk=({p,n})=>p.id+'-'+n.id,inL=(e,w)=>stick[kk(e)]?stick[kk(e)]===w:(stL(e)==='open')===(w==='todo');
- const todo=all.filter(e=>inL(e,'todo')),doneL=all.filter(e=>inL(e,'done')),todoN=all.filter(e=>stL(e)==='open').length,doneN=all.length-todoN;
- useEffect(()=>setStick({}),[lt,tab,pid]);
+ const inTodo=e=>stL(e)==='open'||e.n.filed===false;
+ const todo=all.filter(inTodo),doneL=all.filter(e=>!inTodo(e)),ready=todo.filter(e=>stL(e)!=='open'),todoN=todo.length,doneN=doneL.length;
+ const fileDone=()=>{const ks=new Set(ready.map(({p,n})=>p.id+'-'+n.id));setProjects(ps=>ps.map(p=>({...p,notes:p.notes.map(n=>ks.has(p.id+'-'+n.id)?{...n,filed:true}:n)})))};
  useEffect(()=>{const id=d?'mthread':'thread';if((d?d.sel:(sel||tx))&&innerWidth<900)setTimeout(()=>{const e=document.getElementById(id);e&&e.scrollIntoView({behavior:'smooth',block:'nearest'})},60)},[sel,tx,d&&d.sel]);
  useEffect(()=>{document.documentElement.setAttribute('data-theme',thm);try{localStorage.setItem('ps-theme',thm)}catch(e){}},[thm]);
  const addRef=useRef(null),nph=P&&P.insp?P.insp.photos.length:0;
@@ -256,13 +256,13 @@ function App(){
  const setProj=(id,fn)=>setProjects(ps=>ps.map(p=>p.id===id?fn(p):p));
  const upd=(id,nid,fn)=>setProj(id,p=>({...p,notes:p.notes.map(n=>n.id===nid?fn(n):n)}));
  const add=(id,nid,x)=>upd(id,nid,n=>({...n,thread:[...n.thread,{t:'msg',a:'Stolarz',x,d:new Date().toISOString()}]}));
- const setStatus=(p,nid,k)=>{const nv=lat(p).n,now=new Date().toISOString(),sk=p.id+'-'+nid;if(tab==='todo'&&!P)setStick(o=>o[sk]?o:{...o,[sk]:lt});
+ const setStatus=(p,nid,k)=>{const nv=lat(p).n,now=new Date().toISOString();
   upd(p.id,nid,n=>{let a=n.addedIn,c=n.closedIn,x,kind='issue';
    if(k==='info'){kind='comment';x='Oznaczono jako komentarz'}
    else if(k==='open'){a=null;c=null;x='Przywrócono do poprawy'}
    else if(k==='done'){if(a==null)a=nv;x=n.closedIn!=null?'Temat otwarty ponownie':'Poprawiono w wersji '+a;c=null}
    else{if(a==null)a=nv;c=nv;x='Temat zamknięty'}
-   return{...n,kind,addedIn:a,closedIn:c,thread:[...n.thread,{t:'ev',x,d:now}]}})};
+   return{...n,kind,addedIn:a,closedIn:c,filed:k==='open'||st(n,nv)==='open'?false:n.filed,thread:[...n.thread,{t:'ev',x,d:now}]}})};
  const movePin=(p,id,x,y)=>setProj(p.id,q=>({...q,versions:q.versions.map(v=>v.n===lat(p).n?{...v,pins:{...v.pins,[id]:{x,y}}}:v)}));
  const setKind=(p,nid,k)=>upd(p.id,nid,n=>({...n,kind:k,thread:[...n.thread,{t:'ev',x:k==='comment'?'Zmieniono typ na komentarz':'Zmieniono typ na uwagę do poprawy',d:new Date().toISOString()}]}));
  const setF=(g,k,v)=>setProj(P.id,p=>({...p,[g]:{...p[g],[k]:v}}));
@@ -280,7 +280,7 @@ function App(){
  const publish=()=>{const Q=projects.find(p=>p.id===d.pid),QL=lat(Q),nv=QL.n+1,now=new Date().toISOString(),images={};
   shotsOf(QL).forEach(s=>images[s]=d.files[s]||QL.images[s]);
   setProj(Q.id,p=>({...p,versions:[...p.versions,{n:nv,date:now,images,pins:d.pins}],
-   notes:p.notes.map(n=>d.inc[n.id]&&n.addedIn==null?{...n,addedIn:nv,thread:[...n.thread,{t:'ev',x:'Poprawiono w wersji '+nv,d:now}]}:n)}));
+   notes:p.notes.map(n=>d.inc[n.id]&&n.addedIn==null?{...n,addedIn:nv,filed:false,thread:[...n.thread,{t:'ev',x:'Poprawiono w wersji '+nv,d:now}]}:n)}));
   if(Q.id===pid)setVer(nv);setD(null)};
  const addFiles=async fs=>{const ok=[...fs].filter(okT);if(ok.length<fs.length)setNp(p=>({...p,err:'Pominięto pliki w niedozwolonym formacie (JPG, PNG, WebP).'}));
   for(const f of ok){try{const src=await prep(f);setNp(p=>p.imgs.length<4?{...p,imgs:[...p.imgs,{src,name:f.name}]}:{...p,err:'Maksymalnie 4 ujęcia w projekcie.'})}catch(e){setNp(p=>({...p,err:'Nie udało się wczytać '+f.name}))}}};
@@ -318,7 +318,7 @@ function App(){
   <div class="side"><button class="ico" title="Otwórz w projekcie" aria-label="Otwórz w projekcie" onClick=${()=>openProj(p,n)}>↗</button></div></div>${ex&&Exp(p,n)}</div>`};
  const Todo=()=>{const Ls=lt==='todo'?todo:doneL;return html`<div><div class="bar"><h1>Lista uwag</h1><div class="seg">
   <button class=${lt==='todo'?'on':''} onClick=${()=>setLt('todo')}>Do zrobienia (${todoN})</button><button class=${lt==='done'?'on':''} onClick=${()=>setLt('done')}>Zrobione (${doneN})</button></div></div>
-  ${Ls.length?html`<div class="list">${Ls.map(e=>Item(e))}</div>`:html`<div class="empty">${!projects.length?'Brak projektów. Utwórz pierwszy w zakładce „Projekty”.':lt==='todo'?'Brak uwag do poprawy.':'Nic jeszcze nie zrobiono.'}</div>`}</div>`};
+  ${Ls.length?html`<div class="list">${Ls.map(e=>Item(e))}</div>${lt==='todo'&&ready.length>0&&html`<div style=${{display:'flex',justifyContent:'flex-end',marginTop:16}}><button class="btn" onClick=${fileDone}>Przenieś poprawione do „Zrobione” (${ready.length})</button></div>`}`:html`<div class="empty">${!projects.length?'Brak projektów. Utwórz pierwszy w zakładce „Projekty”.':lt==='todo'?'Brak uwag do poprawy.':'Nic jeszcze nie zrobiono.'}</div>`}</div>`};
  const List=()=>{const act=projects.filter(p=>!p.archived),arc=projects.filter(p=>p.archived),Ls=pt==='active'?act:arc;
   return html`<div><div class="bar"><h1>Projekty</h1><div class="acts"><div class="seg"><button class=${pt==='active'?'on':''} onClick=${()=>setPt('active')}>Aktywne (${act.length})</button><button class=${pt==='arch'?'on':''} onClick=${()=>setPt('arch')}>Zarchiwizowane (${arc.length})</button></div>
    <button class="btn" onClick=${()=>setNp({name:'',imgs:[],err:''})}>＋ Nowy projekt</button></div></div>
