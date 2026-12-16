@@ -15,6 +15,7 @@ button,textarea,input{font:inherit;color:inherit}
 .lbox .btn{width:100%;justify-content:center;margin-top:6px}
 .lbox .meta{text-align:center;margin-top:12px}
 .who{display:flex;gap:10px;align-items:center;min-width:0}
+.chk.lock{margin-top:10px;font-size:13.5px}
 .who .meta{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:28px}
 nav{display:flex;gap:4px}nav button{background:none;border:0;padding:8px 14px;cursor:pointer;color:var(--mut);font-weight:500}
@@ -255,7 +256,7 @@ function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,o
   <textarea placeholder="Napisz odpowiedź…" value=${v} onInput=${e=>setV(e.target.value)}></textarea>
   <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
 
-function App({user,onOut}){
+function App({user,role,onOut}){const isClient=role==='klient';
  const[projects,setProjects]=useState([demo,kuchnia,lazienka]),[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
  const P=projects.find(p=>p.id===pid),L=P&&lat(P),V=P&&P.versions.find(x=>x.n===ver)||L,isL=P&&ver===L.n;
  const all=projects.filter(p=>!p.archived).flatMap(p=>p.notes.filter(n=>n.kind!=='comment').map(n=>({p,n}))),stL=({p,n})=>st(n,lat(p).n);
@@ -337,7 +338,7 @@ function App({user,onOut}){
   return html`<div><div class="bar"><h1>Projekty</h1><div class="acts"><div class="seg"><button class=${pt==='active'?'on':''} onClick=${()=>setPt('active')}>Aktywne (${act.length})</button><button class=${pt==='arch'?'on':''} onClick=${()=>setPt('arch')}>Zarchiwizowane (${arc.length})</button></div>
    <button class="btn" onClick=${()=>setNp({name:'',imgs:[],err:''})}>＋ Nowy projekt</button></div></div>
   <div class="pgrid">${Ls.map(p=>html`<div class="pc" key=${p.id}><button class="pcm" onClick=${()=>openProj(p)}><div class="thumb"><img src=${lat(p).images[1]} alt=""/></div>
-   <div><b>${p.name}</b><p class="meta" style=${{margin:0}}>Wersja ${lat(p).n} · ${shotsOf(lat(p)).length} ${shotsOf(lat(p)).length===1?'ujęcie':'ujęcia'} · do zrobienia: ${p.notes.filter(n=>st(n,lat(p).n)==='open').length}</p></div></button>
+   <div><b>${p.name}</b><p class="meta" style=${{margin:0}}>Wersja ${lat(p).n} · ${shotsOf(lat(p)).length} ${shotsOf(lat(p)).length===1?'ujęcie':'ujęcia'} · do zrobienia: ${p.notes.filter(n=>st(n,lat(p).n)==='open').length}${p.clientLock?' · uwagi klienta wyłączone':''}</p></div></button>
    ${p.archived&&html`<button class="btn sm sec" onClick=${()=>setProj(p.id,q=>({...q,archived:false}))}>Przywróć z archiwum</button>`}</div>`)}
    ${pt==='active'&&html`<button class="pc newp" onClick=${()=>setNp({name:'',imgs:[],err:''})}><span>＋ Nowy projekt<br/><small>Dodaj nazwę i zdjęcia ujęć</small></span></button>`}</div>
   ${pt==='arch'&&!arc.length&&html`<div class="empty">Brak zarchiwizowanych projektów.</div>`}</div>`};
@@ -357,8 +358,9 @@ function App({user,onOut}){
   <div class="grid"><div><${Stage} src=${V.images[shot]} sel=${sel} hide=${hide&&!mv&&!adding} onHide=${()=>setHide(!hide)} cshow=${cshow} onCom=${()=>setCshow(!cshow)} info=${id=>info(P,id)} pins=${pins} onPin=${id=>{if(id>0){setSel(id);if(moving&&moving!==id)setMoving(null)}}}
     onMove=${mv?(id,x,y)=>movePin(P,id,x,y):null} onAdd=${adding?(x,y)=>setAdding({...adding,x,y,shot}):mv?(x,y)=>movePin(P,cur.id,x,y):null}/>
    <div class="thumbs">${shots.map(s=>html`<button key=${s} class=${s===shot?'on':''} onClick=${()=>setShot(s)} aria-label=${'Ujęcie '+s}><img src=${V.images[s]} alt=${'Ujęcie '+s}/></button>`)}
-    <div class="addb"><button class="btn sm sec" disabled=${!isL} onClick=${begin('issue')}>＋ Dodaj uwagę</button><button class="btn sm sec cm" disabled=${!isL} onClick=${begin('comment')}>＋ Dodaj komentarz</button></div></div>
-   ${!isL&&html`<p class="meta">Podgląd starszej wersji ${ver}. Aktualna to wersja ${L.n}.</p>`}</div>
+    <div class="addb">${!(isClient&&P.clientLock)&&html`<button class="btn sm sec" disabled=${!isL} onClick=${begin('issue')}>＋ Dodaj uwagę</button>`}<button class="btn sm sec cm" disabled=${!isL} onClick=${begin('comment')}>＋ Dodaj komentarz</button></div></div>
+   ${!isL&&html`<p class="meta">Podgląd starszej wersji ${ver}. Aktualna to wersja ${L.n}.</p>`}
+   ${isClient?P.clientLock&&html`<p class="meta">Stolarz wyłączył dodawanie uwag w tym projekcie.</p>`:html`<label class="chk lock"><input type="checkbox" checked=${!P.clientLock} onChange=${e=>setProj(P.id,q=>({...q,clientLock:!e.target.checked}))}/>Klient może dodawać uwagi</label>`}</div>
   <div>${adding&&adding.pid===P.id?AddPanel():cur?ThreadFor(P,cur,ver,()=>{setSel(null);setMoving(null)},'← Wszystkie wątki',c=>{setSel(c.id);setShot(c.shot)}):
    html`<div class="panel"><div class="bar" style=${{marginBottom:10}}><b>Wątki w projekcie</b><button class=${'btn sm sec'+(flt.length?' act':'')} aria-expanded=${fo} onClick=${()=>setFo(!fo)}>Filtruj${flt.length?' ('+flt.length+')':''} ${fo?'▴':'▾'}</button></div>
     ${fo&&html`<div class="fopts">${FOPT.map(([k,l])=>html`<label class="chk" key=${k}><input type="checkbox" checked=${flt.includes(k)} onChange=${()=>setFlt(flt.includes(k)?flt.filter(x=>x!==k):[...flt,k])}/>${l} <span class="meta">${cnt(k)}</span></label>`)}${flt.length>0&&html`<button class="link" onClick=${()=>setFlt([])}>Wyczyść filtr</button>`}</div>`}
@@ -476,11 +478,13 @@ function Login(){const[em,setEm]=useState(''),[pw,setPw]=useState(''),[busy,setB
   <button class="btn" type="submit" disabled=${busy||!sb}>${busy?'Logowanie…':'Zaloguj się'}</button>
   <p class="meta">Nie masz konta? Poproś stolarza o dostęp.</p>
  </form></div>`}
-function Gate(){const[ses,setSes]=useState(sb?undefined:null);
+function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(null),uid=ses&&ses.user.id;
+ // Rola z tabeli profiles (stolarz / klient). Gdy nie da się jej odczytać, panel działa jak dla stolarza.
+ useEffect(()=>{setRole(null);if(!uid)return;sb.from('profiles').select('role').eq('id',uid).maybeSingle().then(({data})=>setRole(data&&data.role||null),()=>{})},[uid]);
  useEffect(()=>{if(!sb)return;sb.auth.getSession().then(({data})=>setSes(data.session||null)).catch(()=>setSes(null));
   const{data}=sb.auth.onAuthStateChange((_e,s)=>setSes(s||null));return()=>data.subscription.unsubscribe()},[]);
  if(ses===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
  if(!ses)return html`<${Login}/>`;
- return html`<${App} user=${ses.user} onOut=${()=>sb.auth.signOut()}/>`}
+ return html`<${App} user=${ses.user} role=${role} onOut=${()=>sb.auth.signOut()}/>`}
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${Gate}/>`);
 </script></body></html>
