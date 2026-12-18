@@ -21,7 +21,8 @@ js/store.js           zapis i odczyt danych w Supabase (baza + zdjęcia w Storag
 js/app.js             główny panel: lista uwag, projekty, wersje, okna
 js/auth.js            logowanie, sesja i rola użytkownika
 js/main.js            start aplikacji
-supabase/migrations/  baza danych (tabele, reguły dostępu)
+supabase/migrations/  baza danych (tabele, reguły dostępu), pliki RRRRMMDDGGMMSS_nazwa.sql
+supabase/config.toml  konfiguracja dla integracji Supabase z GitHubem
 ```
 
 Skrypty to zwykłe pliki `<script src>` ładowane po kolei. Kolejność w `index.html` ma znaczenie: późniejsze pliki korzystają z tego, co zdefiniowały wcześniejsze.
@@ -47,6 +48,12 @@ Otwarcie `index.html` podwójnym kliknięciem też działa, ale przeglądarka bl
 - Klient widzi tylko projekty, do których jest przypisany (tabela `project_members`), i może: dodawać uwagi (jeśli projekt nie jest zablokowany), odpowiadać w wątkach i dodawać inspiracje.
 
 Zmiany innych osób widać po odświeżeniu strony.
+
+## Baza danych i integracja z GitHubem
+
+Supabase jest połączony z tym repozytorium. Po scaleniu pull requesta do `main` integracja wykonuje nowe pliki z `supabase/migrations/`, których jeszcze nie ma w bazie (kolejność według daty w nazwie pliku).
+
+Nowa zmiana bazy = nowy plik w `supabase/migrations/` z późniejszą datą w nazwie. Nie zmieniaj plików, które już zostały wykonane. Wszystkie migracje w repozytorium można bezpiecznie uruchomić ponownie.
 
 ## Praca z repozytorium
 
