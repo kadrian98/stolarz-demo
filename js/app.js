@@ -1,6 +1,6 @@
 // Główny panel: lista uwag, projekty, wersje, okna dialogowe.
-function App({user,role,onOut}){const isClient=role==='klient';
- const[projects,setProjects]=useState([demo,kuchnia,lazienka]),[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
+function Panel({user,role,onOut,projects,setProjects,save,retry}){const isClient=role==='klient';
+ const[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
  const P=projects.find(p=>p.id===pid),L=P&&lat(P),V=P&&P.versions.find(x=>x.n===ver)||L,isL=P&&ver===L.n;
  const all=projects.filter(p=>!p.archived).flatMap(p=>p.notes.filter(n=>n.kind!=='comment').map(n=>({p,n}))),stL=({p,n})=>st(n,lat(p).n);
  const inTodo=e=>stL(e)==='open'||e.n.filed===false;
@@ -13,7 +13,7 @@ function App({user,role,onOut}){const isClient=role==='klient';
  useEffect(()=>{if(lb==null)return;const h=e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;const n=Math.max(nph,1);if(e.key==='Escape')setLb(null);if(e.key==='ArrowRight')setLb(x=>(x+1)%n);if(e.key==='ArrowLeft')setLb(x=>(x-1+n)%n)};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[lb,nph]);
  const setProj=(id,fn)=>setProjects(ps=>ps.map(p=>p.id===id?fn(p):p));
  const upd=(id,nid,fn)=>setProj(id,p=>({...p,notes:p.notes.map(n=>n.id===nid?fn(n):n)}));
- const add=(id,nid,x)=>upd(id,nid,n=>({...n,thread:[...n.thread,{t:'msg',a:'Stolarz',x,d:new Date().toISOString()}]}));
+ const add=(id,nid,x)=>upd(id,nid,n=>({...n,thread:[...n.thread,{t:'msg',a:isClient?'Klient':'Stolarz',x,d:new Date().toISOString()}]}));
  const setStatus=(p,nid,k)=>{const nv=lat(p).n,now=new Date().toISOString();
   upd(p.id,nid,n=>{let a=n.addedIn,c=n.closedIn,x,kind='issue';
    if(k==='info'){kind='comment';x='Oznaczono jako komentarz'}
@@ -24,7 +24,7 @@ function App({user,role,onOut}){const isClient=role==='klient';
  const movePin=(p,id,x,y)=>setProj(p.id,q=>({...q,versions:q.versions.map(v=>v.n===lat(p).n?{...v,pins:{...v.pins,[id]:{x,y}}}:v)}));
  const setKind=(p,nid,k)=>upd(p.id,nid,n=>({...n,kind:k,thread:[...n.thread,{t:'ev',x:k==='comment'?'Zmieniono typ na komentarz':'Zmieniono typ na uwagę do poprawy',d:new Date().toISOString()}]}));
  const setF=(g,k,v)=>setProj(P.id,p=>({...p,[g]:{...p[g],[k]:v}}));
- const fld=(g,k,l,t,ph)=>html`<div class="fld" key=${g+k}><label>${l}</label>${t==='ta'?html`<textarea value=${P[g][k]||''} onInput=${e=>setF(g,k,e.target.value)}></textarea>`:t==='chk'?html`<label class="chk"><input type="checkbox" checked=${!!P[g][k]} onChange=${e=>setF(g,k,e.target.checked)}/>Tak</label>`:html`<input class="txt" type=${t||'text'} value=${P[g][k]||''} placeholder=${ph||''} onInput=${e=>setF(g,k,e.target.value)}/>`}</div>`;
+ const fld=(g,k,l,t,ph)=>html`<div class="fld" key=${g+k}><label>${l}</label>${t==='ta'?html`<textarea value=${P[g][k]||''} readOnly=${isClient} onInput=${e=>setF(g,k,e.target.value)}></textarea>`:t==='chk'?html`<label class="chk"><input type="checkbox" checked=${!!P[g][k]} disabled=${isClient} onChange=${e=>setF(g,k,e.target.checked)}/>Tak</label>`:html`<input class="txt" type=${t||'text'} value=${P[g][k]||''} placeholder=${ph||''} readOnly=${isClient} onInput=${e=>setF(g,k,e.target.value)}/>`}</div>`;
  const openProj=(p,n)=>{setLb(null);setFlt([]);setPtab('viz');setMoving(null);setTab('projects');setPid(p.id);setVer(lat(p).n);setShot(n?n.shot:shotsOf(lat(p))[0]);setSel(n?n.id:null);setAdding(null);setDel(false)};
  const start=(p,n)=>setD({pid:p.id,shot:n?n.shot:(p.id===pid?shot:shotsOf(lat(p))[0]),files:{},names:{},pins:JSON.parse(JSON.stringify(lat(p).pins)),inc:{},conf:{},err:'',sel:n?n.id:null});
  const apply=async(s,src,name)=>{const Q=projects.find(p=>p.id===d.pid),QL=lat(Q);setD(p=>({...p,busy:1,err:''}));
@@ -42,7 +42,7 @@ function App({user,role,onOut}){const isClient=role==='klient';
   if(Q.id===pid)setVer(nv);setD(null)};
  const addFiles=async fs=>{const ok=[...fs].filter(okT);if(ok.length<fs.length)setNp(p=>({...p,err:'Pominięto pliki w niedozwolonym formacie (JPG, PNG, WebP).'}));
   for(const f of ok){try{const src=await prep(f);setNp(p=>p.imgs.length<4?{...p,imgs:[...p.imgs,{src,name:f.name}]}:{...p,err:'Maksymalnie 4 ujęcia w projekcie.'})}catch(e){setNp(p=>({...p,err:'Nie udało się wczytać '+f.name}))}}};
- const create=()=>{const id=Date.now(),images={};np.imgs.forEach((m,i)=>images[i+1]=m.src);
+ const create=()=>{const id=uuid(),images={};np.imgs.forEach((m,i)=>images[i+1]=m.src);
   const p={id,name:np.name.trim(),nid:1,notes:[],todos:[],client:{name:np.cn||'',phone:np.cp||'',address:np.ca||''},work:{},versions:[{n:1,date:new Date().toISOString(),images,pins:{}}]};
   setProjects(ps=>[...ps,p]);setNp(null);openProj(p)};
  const addNote=()=>{const p=projects.find(x=>x.id===adding.pid),Lp=lat(p),id=p.nid,now=new Date().toISOString(),cm=adding.kind==='comment',tx=adding.text.trim();
@@ -58,32 +58,35 @@ function App({user,role,onOut}){const isClient=role==='klient';
  const ThreadFor=(p,n,vn,onBack,bl,openLink)=>{const Lp=lat(p),isLp=vn===Lp.n,mv=moving===n.id&&isLp,s=st(n,vn),cm=n.kind==='comment';
   return html`<${Thread} key=${p.id+'-'+n.id} tid="thread" cname=${(p.client.name||'').trim()} backLabel=${bl} note=${n} s=${s} openLink=${openLink}
    links=${cm?[]:p.notes.filter(c=>c.kind==='comment'&&c.parent===n.id)} parent=${cm&&n.parent?p.notes.find(x=>x.id===n.parent):null}
-   hdr=${html`<button class=${'btn sm '+(mv?'':'sec')} disabled=${!isLp} onClick=${()=>{setShot(n.shot);setMoving(mv?null:n.id)}}>${mv?'Gotowe':'✥ Przesuń pinezkę'}</button>`}
-   ctl=${(!cm||mv||!isLp)&&html`<div class="ctl">${mv&&html`<p class="ok" style=${{margin:'0 0 8px'}}>Przeciągnij pinezkę albo kliknij nowe miejsce na zdjęciu.</p>`}${!cm&&html`<span class="meta">Kolor pinezki / status</span><div class="seg" style=${{marginTop:6}}>${SegBtns(s,k=>setStatus(p,n.id,k),!isLp)}</div>`}${!isLp&&html`<p class="meta">Zmiany wprowadzisz w najnowszej wersji (${Lp.n}).</p>`}</div>`}
-   acts=${html`${isLp&&!cm&&s==='open'&&html`<button class="btn sec" onClick=${()=>start(p,n)}>Wgraj poprawioną wizualizację</button>`}${isLp&&s==='done'&&html`<button class="btn sec" onClick=${()=>setStatus(p,n.id,'closed')}>Zamknij temat</button>`}
+   hdr=${!isClient&&html`<button class=${'btn sm '+(mv?'':'sec')} disabled=${!isLp} onClick=${()=>{setShot(n.shot);setMoving(mv?null:n.id)}}>${mv?'Gotowe':'✥ Przesuń pinezkę'}</button>`}
+   ctl=${(!cm||mv||!isLp)&&!isClient&&html`<div class="ctl">${mv&&html`<p class="ok" style=${{margin:'0 0 8px'}}>Przeciągnij pinezkę albo kliknij nowe miejsce na zdjęciu.</p>`}${!cm&&!isClient&&html`<span class="meta">Kolor pinezki / status</span><div class="seg" style=${{marginTop:6}}>${SegBtns(s,k=>setStatus(p,n.id,k),!isLp)}</div>`}${!isLp&&html`<p class="meta">Zmiany wprowadzisz w najnowszej wersji (${Lp.n}).</p>`}</div>`}
+   acts=${!isClient&&html`${isLp&&!cm&&s==='open'&&html`<button class="btn sec" onClick=${()=>start(p,n)}>Wgraj poprawioną wizualizację</button>`}${isLp&&s==='done'&&html`<button class="btn sec" onClick=${()=>setStatus(p,n.id,'closed')}>Zamknij temat</button>`}
     ${isLp&&!cm&&html`<button class="btn sec cm" onClick=${()=>{setMoving(null);setShot(n.shot);setAdding({pid:p.id,parent:n.id,kind:'comment',text:'',shot:n.shot})}}>＋ Niebieski komentarz</button>`}
     ${cm&&html`<button class="btn sec" onClick=${()=>delNote(p,n.id)}>Usuń komentarz</button>`}`}
-   onBack=${onBack} onReply=${x=>add(p.id,n.id,x)} onRename=${x=>upd(p.id,n.id,m=>({...m,name:x}))}/>`};
+   onBack=${onBack} onReply=${x=>add(p.id,n.id,x)} onRename=${isClient?null:x=>upd(p.id,n.id,m=>({...m,name:x}))}/>`};
  const Exp=(p,n)=>{const Lp=lat(p),mv=moving===n.id,ad=adding&&adding.parent===n.id&&adding.pid===p.id,pins=pinsOf(p,n.shot,Lp.n);
   if(ad&&adding.x!=null)pins.push({id:-1,lab:'＋',status:'info',x:adding.x,y:adding.y});
   return html`<div class="exp"><div class="grid"><div><${Stage} src=${Lp.images[n.shot]} sel=${n.id} hide=${hide&&!mv&&!ad} onHide=${()=>setHide(!hide)} cshow=${cshow} onCom=${()=>setCshow(!cshow)} info=${id=>info(p,id)} pins=${pins}
    onMove=${mv?(id,x,y)=>movePin(p,id,x,y):null} onAdd=${ad?(x,y)=>setAdding({...adding,x,y}):mv?(x,y)=>movePin(p,n.id,x,y):null}/><p class="meta">Ujęcie ${n.shot} · wersja ${Lp.n}</p></div>
    <div>${ad?AddPanel():ThreadFor(p,n,Lp.n,()=>{setTx(null);setMoving(null)},'← Zwiń')}</div></div></div>`};
  const Item=({p,n})=>{const s=st(n,lat(p).n),pn=lat(p).pins[n.id],key=p.id+'-'+n.id,ex=tx===key;return html`<div class="item" key=${key}><div class="card">
-  ${s!=='open'?html`<button class="undo" title="Cofnij do „Do zrobienia”" aria-label="Cofnij do „Do zrobienia”" onClick=${()=>setStatus(p,n.id,'open')}>↩</button>`:html`<input class="tick" type="checkbox" aria-label="Oznacz jako zrobione" checked=${false} onChange=${()=>setStatus(p,n.id,'done')}/>`}
+  ${isClient?html`<span class=${'dot '+(s==='open'?'open':s)} aria-hidden="true"></span>`:s!=='open'?html`<button class="undo" title="Cofnij do „Do zrobienia”" aria-label="Cofnij do „Do zrobienia”" onClick=${()=>setStatus(p,n.id,'open')}>↩</button>`:html`<input class="tick" type="checkbox" aria-label="Oznacz jako zrobione" checked=${false} onChange=${()=>setStatus(p,n.id,'done')}/>`}
   <button class="main" onClick=${()=>{setTx(ex?null:key);setMoving(null)}}><div class="thumb"><img src=${lat(p).images[n.shot]} alt=""/>${pn&&html`<i class=${s} style=${{left:pn.x+'%',top:pn.y+'%'}}></i>`}</div>
    <div><b>${lbl(n)}</b> <span class="bd">${s==='open'?'Do poprawy':s==='done'?'Poprawiono w wersji '+n.addedIn:'Zamknięte'}</span><p>${n.thread[0].x}</p><span class="meta">${p.name} · Nr ${n.id} · Ujęcie ${n.shot} · Wersja ${n.from} · ${n.thread.filter(m=>m.t==='msg').length-1} odp.</span></div></button>
   <div class="side"><button class="ico" title="Otwórz w projekcie" aria-label="Otwórz w projekcie" onClick=${()=>openProj(p,n)}>↗</button></div></div>${ex&&Exp(p,n)}</div>`};
  const Todo=()=>{const Ls=lt==='todo'?todo:doneL;return html`<div><div class="bar"><h1>Lista uwag</h1><div class="seg">
   <button class=${lt==='todo'?'on':''} onClick=${()=>setLt('todo')}>Do zrobienia (${todoN})</button><button class=${lt==='done'?'on':''} onClick=${()=>setLt('done')}>Zrobione (${doneN})</button></div></div>
-  ${Ls.length?html`<div class="list">${Ls.map(e=>Item(e))}</div>${lt==='todo'&&ready.length>0&&html`<div style=${{display:'flex',justifyContent:'flex-end',marginTop:16}}><button class="btn" onClick=${fileDone}>Przenieś poprawione do „Zrobione” (${ready.length})</button></div>`}`:html`<div class="empty">${!projects.length?'Brak projektów. Utwórz pierwszy w zakładce „Projekty”.':lt==='todo'?'Brak uwag do poprawy.':'Nic jeszcze nie zrobiono.'}</div>`}</div>`};
+  ${Ls.length?html`<div class="list">${Ls.map(e=>Item(e))}</div>${lt==='todo'&&ready.length>0&&!isClient&&html`<div style=${{display:'flex',justifyContent:'flex-end',marginTop:16}}><button class="btn" onClick=${fileDone}>Przenieś poprawione do „Zrobione” (${ready.length})</button></div>`}`:html`<div class="empty">${!projects.length?isClient?'Nie masz jeszcze dostępu do żadnego projektu. Poproś stolarza o dostęp.':'Brak projektów. Utwórz pierwszy w zakładce „Projekty”.':lt==='todo'?'Brak uwag do poprawy.':'Nic jeszcze nie zrobiono.'}</div>`}</div>`};
+ const seedDemo=()=>setProjects(ps=>[...ps,...[demo,kuchnia,lazienka].map(p0=>{const p=JSON.parse(JSON.stringify(p0));
+  return{...p,id:uuid(),todos:(p.todos||[]).map(t=>({...t,id:uuid()})),insp:{photos:((p.insp&&p.insp.photos)||[]).map(x=>({...x,id:uuid()})),links:((p.insp&&p.insp.links)||[]).map(x=>({...x,id:uuid()}))}}})]);
  const List=()=>{const act=projects.filter(p=>!p.archived),arc=projects.filter(p=>p.archived),Ls=pt==='active'?act:arc;
   return html`<div><div class="bar"><h1>Projekty</h1><div class="acts"><div class="seg"><button class=${pt==='active'?'on':''} onClick=${()=>setPt('active')}>Aktywne (${act.length})</button><button class=${pt==='arch'?'on':''} onClick=${()=>setPt('arch')}>Zarchiwizowane (${arc.length})</button></div>
-   <button class="btn" onClick=${()=>setNp({name:'',imgs:[],err:''})}>＋ Nowy projekt</button></div></div>
+   ${!isClient&&html`<button class="btn" onClick=${()=>setNp({name:'',imgs:[],err:''})}>＋ Nowy projekt</button>`}</div></div>
   <div class="pgrid">${Ls.map(p=>html`<div class="pc" key=${p.id}><button class="pcm" onClick=${()=>openProj(p)}><div class="thumb"><img src=${lat(p).images[1]} alt=""/></div>
    <div><b>${p.name}</b><p class="meta" style=${{margin:0}}>Wersja ${lat(p).n} · ${shotsOf(lat(p)).length} ${shotsOf(lat(p)).length===1?'ujęcie':'ujęcia'} · do zrobienia: ${p.notes.filter(n=>st(n,lat(p).n)==='open').length}${p.clientLock?' · uwagi klienta wyłączone':''}</p></div></button>
    ${p.archived&&html`<button class="btn sm sec" onClick=${()=>setProj(p.id,q=>({...q,archived:false}))}>Przywróć z archiwum</button>`}</div>`)}
-   ${pt==='active'&&html`<button class="pc newp" onClick=${()=>setNp({name:'',imgs:[],err:''})}><span>＋ Nowy projekt<br/><small>Dodaj nazwę i zdjęcia ujęć</small></span></button>`}</div>
+   ${pt==='active'&&!isClient&&!projects.length&&html`<button class="pc newp" onClick=${seedDemo}><span>Dodaj przykładowe projekty<br/><small>Trzy projekty ze zdjęciami do wypróbowania panelu</small></span></button>`}
+   ${pt==='active'&&!isClient&&html`<button class="pc newp" onClick=${()=>setNp({name:'',imgs:[],err:''})}><span>＋ Nowy projekt<br/><small>Dodaj nazwę i zdjęcia ujęć</small></span></button>`}</div>
   ${pt==='arch'&&!arc.length&&html`<div class="empty">Brak zarchiwizowanych projektów.</div>`}</div>`};
  const FOPT=[['open','Aktywne'],['done','Poprawione'],['closed','Zakończone'],['info','Komentarze']];
  const AddPanel=()=>{const cm=adding.kind==='comment',par=adding.parent&&projects.find(x=>x.id===adding.pid).notes.find(n=>n.id===adding.parent);
@@ -101,7 +104,7 @@ function App({user,role,onOut}){const isClient=role==='klient';
   <div class="grid"><div><${Stage} src=${V.images[shot]} sel=${sel} hide=${hide&&!mv&&!adding} onHide=${()=>setHide(!hide)} cshow=${cshow} onCom=${()=>setCshow(!cshow)} info=${id=>info(P,id)} pins=${pins} onPin=${id=>{if(id>0){setSel(id);if(moving&&moving!==id)setMoving(null)}}}
     onMove=${mv?(id,x,y)=>movePin(P,id,x,y):null} onAdd=${adding?(x,y)=>setAdding({...adding,x,y,shot}):mv?(x,y)=>movePin(P,cur.id,x,y):null}/>
    <div class="thumbs">${shots.map(s=>html`<button key=${s} class=${s===shot?'on':''} onClick=${()=>setShot(s)} aria-label=${'Ujęcie '+s}><img src=${V.images[s]} alt=${'Ujęcie '+s}/></button>`)}
-    <div class="addb">${!(isClient&&P.clientLock)&&html`<button class="btn sm sec" disabled=${!isL} onClick=${begin('issue')}>＋ Dodaj uwagę</button>`}<button class="btn sm sec cm" disabled=${!isL} onClick=${begin('comment')}>＋ Dodaj komentarz</button></div></div>
+    <div class="addb">${!(isClient&&P.clientLock)&&html`<button class="btn sm sec" disabled=${!isL} onClick=${begin('issue')}>＋ Dodaj uwagę</button>`}${!isClient&&html`<button class="btn sm sec cm" disabled=${!isL} onClick=${begin('comment')}>＋ Dodaj komentarz</button>`}</div></div>
    ${!isL&&html`<p class="meta">Podgląd starszej wersji ${ver}. Aktualna to wersja ${L.n}.</p>`}
    ${isClient?P.clientLock&&html`<p class="meta">Stolarz wyłączył dodawanie uwag w tym projekcie.</p>`:html`<label class="chk lock"><input type="checkbox" checked=${!P.clientLock} onChange=${e=>setProj(P.id,q=>({...q,clientLock:!e.target.checked}))}/>Klient może dodawać uwagi</label>`}</div>
   <div>${adding&&adding.pid===P.id?AddPanel():cur?ThreadFor(P,cur,ver,()=>{setSel(null);setMoving(null)},'← Wszystkie wątki',c=>{setSel(c.id);setShot(c.shot)}):
@@ -126,11 +129,11 @@ function App({user,role,onOut}){const isClient=role==='klient';
  const bys=b=>b==='Klient'?((P.client.name||'').trim()||'Klient'):b;
  const plat=u=>{try{const h=new URL(u).hostname.replace(/^www\./,'');if(/instagram\.com$/.test(h))return'Instagram';if(/tiktok\.com$/.test(h))return'TikTok';if(/youtube\.com$|youtu\.be$/.test(h))return'YouTube';if(/pinterest\./.test(h))return'Pinterest';if(/facebook\.com$|fb\.watch$/.test(h))return'Facebook';return h}catch(e){return'Link'}};
  const addPh=async fs=>{const all=[...fs],ok=all.filter(okT);setIerr(ok.length<all.length?'Pominięto pliki w niedozwolonym formacie (JPG, PNG, WebP).':'');
-  for(const f of ok){try{const src=await prep(f);upI(i=>({...i,photos:[...i.photos,{id:Date.now()+Math.random(),src,cap:'',by:iby,d:new Date().toISOString()}]}))}catch(e){setIerr('Nie udało się wczytać pliku '+(f.name||'ze schowka'))}}};
+  for(const f of ok){try{const src=await prep(f);upI(i=>({...i,photos:[...i.photos,{id:uuid(),src,cap:'',by:iby,d:new Date().toISOString()}]}))}catch(e){setIerr('Nie udało się wczytać pliku '+(f.name||'ze schowka'))}}};
  addRef.current=addPh;
  const addLink=()=>{let u=lu.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;
   try{const x=new URL(u);if(x.hostname.indexOf('.')<0)throw 0}catch(e){setIerr('To nie wygląda na poprawny link.');return}
-  setIerr('');upI(i=>({...i,links:[{id:Date.now()+Math.random(),url:u,note:ln.trim(),by:iby,d:new Date().toISOString()},...i.links]}));setLu('');setLn('')};
+  setIerr('');upI(i=>({...i,links:[{id:uuid(),url:u,note:ln.trim(),by:iby,d:new Date().toISOString()},...i.links]}));setLu('');setLn('')};
  const InspTab=()=>{const I={photos:[],links:[],...(P.insp||{})};
   return html`<div><div class="bar" style=${{marginBottom:14}}>
    <div class="seg" role="group" aria-label="Rodzaj inspiracji"><button class=${itab==='photos'?'on':''} onClick=${()=>{setItab('photos');setIerr('')}}>Zdjęcia (${I.photos.length})</button><button class=${itab==='links'?'on':''} onClick=${()=>{setItab('links');setIerr('')}}>Linki (${I.links.length})</button></div>
@@ -155,19 +158,19 @@ function App({user,role,onOut}){const isClient=role==='klient';
    <p class="meta">Dodał(a): ${bys(ph.by)} · ${fmt(ph.d)}</p>
    ${n>1&&html`<div class="lbt">${I.photos.map((p,i)=>html`<button key=${p.id} class=${i===lb?'on':''} onClick=${()=>setLb(i)} aria-label=${'Zdjęcie '+(i+1)}><img src=${p.src} alt=""/></button>`)}</div>`}
    <div class="acts" style=${{marginTop:12}}><button class="btn sec" onClick=${()=>{upI(i=>({...i,photos:i.photos.filter(x=>x.id!==ph.id)}));if(n<=1)setLb(null);else setLb(Math.min(lb,n-2))}}>Usuń zdjęcie</button></div></div></div>`};
- const addT=()=>{if(!ti.trim())return;setProj(P.id,p=>({...p,todos:[...(p.todos||[]),{id:Date.now()+Math.random(),text:ti.trim(),done:false}]}));setTi('')};
+ const addT=()=>{if(!ti.trim())return;setProj(P.id,p=>({...p,todos:[...(p.todos||[]),{id:uuid(),text:ti.trim(),done:false}]}));setTi('')};
  const TodoTab=()=>{const t=P.todos||[],dn=t.filter(x=>x.done).length,tg=id=>setProj(P.id,p=>({...p,todos:p.todos.map(y=>y.id===id?{...y,done:!y.done}:y)}));
   return html`<div class="fgrid"><div class="panel"><div class="bar" style=${{marginBottom:10}}><b>To-do projektu</b><span class="meta">${dn}/${t.length} zrobione</span></div>
    <div class="prog"><i style=${{width:(t.length?dn/t.length*100:0)+'%'}}></i></div>
    <div class="acts" style=${{margin:'12px 0'}}><input class="txt" style=${{flex:1,minWidth:200,marginTop:0}} placeholder="Dodaj zadanie…" value=${ti} onInput=${e=>setTi(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter')addT()}}/><button class="btn" disabled=${!ti.trim()} onClick=${addT}>Dodaj</button></div>
    ${!t.length&&html`<p class="meta">Brak zadań. Dodaj np. pomiary, zamówienie materiałów lub montaż.</p>`}
    ${t.map(x=>html`<div class="trow" key=${x.id}><input class="tick" type="checkbox" checked=${x.done} onChange=${()=>tg(x.id)} aria-label="Zrobione"/><span class=${x.done?'dn':''}>${x.text}</span><button class="ico" title="Usuń zadanie" aria-label="Usuń zadanie" onClick=${()=>setProj(P.id,p=>({...p,todos:p.todos.filter(y=>y.id!==x.id)}))}>✕</button></div>`)}</div></div>`};
- const Detail=()=>{const tel=telOf(P);return html`<div><div class="bar"><div><button class="link" onClick=${()=>{setPid(null);setAdding(null);setMoving(null)}}>← Projekty</button><br/><${Edit} big=${1} key=${P.id} value=${P.name} onSave=${x=>setProj(P.id,p=>({...p,name:x}))}/></div>
-  ${tel&&html`<a class="btn" href=${tel} target="_top">📞 Zadzwoń do klienta</a>`}</div>
+ const Detail=()=>{const tel=telOf(P);return html`<div><div class="bar"><div><button class="link" onClick=${()=>{setPid(null);setAdding(null);setMoving(null)}}>← Projekty</button><br/>${isClient?html`<h1 style=${{margin:'4px 0 0'}}>${P.name}</h1>`:html`<${Edit} big=${1} key=${P.id} value=${P.name} onSave=${x=>setProj(P.id,p=>({...p,name:x}))}/>`}</div>
+  ${tel&&!isClient&&html`<a class="btn" href=${tel} target="_top">📞 Zadzwoń do klienta</a>`}</div>
   ${P.archived&&html`<div class="panel acts" style=${{alignItems:'center'}}><b>Projekt jest zarchiwizowany.</b><button class="btn sm" onClick=${()=>setProj(P.id,p=>({...p,archived:false}))}>Przywróć z archiwum</button></div>`}
-  <div class="seg" style=${{marginBottom:18}}>${[['viz','Wizualizacje'],['client','Klient'],['insp','Inspiracje'+(P.insp&&(P.insp.photos.length+P.insp.links.length)?' ('+(P.insp.photos.length+P.insp.links.length)+')':'')],['work','Dla stolarza'],['todo','To-do'+((P.todos||[]).some(x=>!x.done)?' ('+P.todos.filter(x=>!x.done).length+')':'')]].map(([k,l])=>html`<button key=${k} class=${ptab===k?'on':''} onClick=${()=>setPtab(k)}>${l}</button>`)}</div>
+  <div class="seg" style=${{marginBottom:18}}>${[['viz','Wizualizacje'],['client','Klient'],['insp','Inspiracje'+(P.insp&&(P.insp.photos.length+P.insp.links.length)?' ('+(P.insp.photos.length+P.insp.links.length)+')':'')],['work','Dla stolarza'],['todo','To-do'+((P.todos||[]).some(x=>!x.done)?' ('+P.todos.filter(x=>!x.done).length+')':'')]].filter(([k])=>!isClient||!['work','todo'].includes(k)).map(([k,l])=>html`<button key=${k} class=${ptab===k?'on':''} onClick=${()=>setPtab(k)}>${l}</button>`)}</div>
   ${ptab==='viz'?Viz():ptab==='client'?ClientTab():ptab==='insp'?InspTab():ptab==='work'?WorkTab():TodoTab()}
-  ${!P.archived&&html`<div class="acts" style=${{marginTop:20}}><button class="link" onClick=${()=>{setProj(P.id,p=>({...p,archived:true}));setPid(null);setAdding(null);setMoving(null)}}>Zarchiwizuj projekt</button></div>`}</div>`};
+  ${!P.archived&&!isClient&&html`<div class="acts" style=${{marginTop:20}}><button class="link" onClick=${()=>{setProj(P.id,p=>({...p,archived:true}));setPid(null);setAdding(null);setMoving(null)}}>Zarchiwizuj projekt</button></div>`}</div>`};
 
  const NewProj=()=>html`<div class="ov"><div class="modal" style=${{maxWidth:640}}><h1 style=${{marginBottom:16}}>Nowy projekt</h1>
   <label class="meta">Nazwa projektu</label><input class="txt" placeholder="np. Kuchnia – rodzina Kowalskich" value=${np.name} autofocus onInput=${e=>setNp({...np,name:e.target.value})}/>
@@ -204,6 +207,17 @@ function App({user,role,onOut}){const isClient=role==='klient';
  const target=P||(projects.length===1?projects[0]:null);
  return html`<div class="wrap"><header><span class="logo"><i class="lg">S</i>Panel stolarza</span>
   <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty</button></nav>
-  <div class="who">${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
+  <div class="who">${SaveBadge(save,retry)}${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
   </header>
   ${tab==='todo'?Todo():P?Detail():List()}${d&&Modal()}${np&&NewProj()}${lb!=null&&P&&Lightbox()}</div>`}
+
+// Stan zapisu w nagłówku.
+const SaveBadge=(s,retry)=>s.status==='error'?html`<span class="sv err" title=${s.error||''}>Błąd zapisu <button class="link" onClick=${retry}>Spróbuj ponownie</button></span>`
+ :html`<span class=${'sv '+s.status} role="status">${s.status==='saving'?'Zapisywanie…':'Zapisano'}</span>`;
+
+// Wczytuje projekty z Supabase, potem pokazuje panel. Każda zmiana w panelu zapisuje się sama.
+function App({user,role,onOut}){const S=useStore(user,role);
+ if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">S</i>Panel stolarza</span><h1>Nie udało się wczytać projektów</h1>
+  <p class="err">${S.loadErr}</p><button class="btn" onClick=${S.reload}>Spróbuj ponownie</button><button class="btn sec" style=${{marginTop:8}} onClick=${onOut}>Wyloguj</button></div></div>`;
+ if(!S.projects)return html`<div class="login"><p class="meta">Wczytywanie projektów…</p></div>`;
+ return html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} save=${S.save} retry=${S.retry}/>`}

@@ -13,11 +13,12 @@ function Login(){const[em,setEm]=useState(''),[pw,setPw]=useState(''),[busy,setB
   <button class="btn" type="submit" disabled=${busy||!sb}>${busy?'Logowanie…':'Zaloguj się'}</button>
   <p class="meta">Nie masz konta? Poproś stolarza o dostęp.</p>
  </form></div>`}
-function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(null),uid=ses&&ses.user.id;
+function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(undefined),uid=ses&&ses.user.id;
  // Rola z tabeli profiles (stolarz / klient). Gdy nie da się jej odczytać, panel działa jak dla stolarza.
- useEffect(()=>{setRole(null);if(!uid)return;sb.from('profiles').select('role').eq('id',uid).maybeSingle().then(({data})=>setRole(data&&data.role||null),()=>{})},[uid]);
+ useEffect(()=>{setRole(undefined);if(!uid)return;sb.from('profiles').select('role').eq('id',uid).maybeSingle().then(({data})=>setRole(data&&data.role||null),()=>setRole(null))},[uid]);
  useEffect(()=>{if(!sb)return;sb.auth.getSession().then(({data})=>setSes(data.session||null)).catch(()=>setSes(null));
   const{data}=sb.auth.onAuthStateChange((_e,s)=>setSes(s||null));return()=>data.subscription.unsubscribe()},[]);
  if(ses===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
  if(!ses)return html`<${Login}/>`;
+ if(role===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
  return html`<${App} user=${ses.user} role=${role} onOut=${()=>sb.auth.signOut()}/>`}
