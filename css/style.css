@@ -40,8 +40,8 @@ h1{font-size:22px;font-weight:600;margin:0}.big{font-size:22px}
 .seg button.on.open{border-color:var(--red);color:var(--red)}.seg button.on.done{border-color:var(--grn);color:var(--grn)}.seg button.on.closed{border-color:var(--gry);color:var(--mut)}.seg button:disabled{opacity:.45;cursor:not-allowed}
 .stage{position:relative;border-radius:12px;background:#ddd}.stage img{display:block;width:100%;height:auto;border-radius:12px;user-select:none;-webkit-user-drag:none}
 .bub{position:absolute;width:min(270px,72%);pointer-events:none;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:3}
-.thumbs{display:flex;gap:12px;margin-top:12px}.thumbs button{width:112px;aspect-ratio:16/9;padding:0;border:1px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:none;opacity:.75}
-.thumbs button.on{border:1.5px solid var(--fg);opacity:1}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs{display:flex;gap:12px;margin-top:12px}.thumbs>button{width:112px;aspect-ratio:16/9;padding:0;border:1px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:none;opacity:.75}
+.thumbs>button.on{border:1.5px solid var(--fg);opacity:1}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .pin{position:absolute;width:44px;height:44px;transform:translate(-50%,-100%);background:none;border:0;padding:0;cursor:pointer;z-index:2}
 .pin i{position:absolute;left:9px;top:12.6px;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;display:grid;place-items:center}
 .pin b{transform:rotate(45deg);font:600 11px/1 system-ui;color:#fff;white-space:nowrap}
@@ -128,8 +128,8 @@ nav button.on{background:var(--ac);color:var(--onac);box-shadow:none}
 .card:hover,.pc:hover{border-color:var(--ac)}
 .panel{padding:20px}.exp,.sum,.ctl,.fopts,.msg{border-radius:16px}
 .stage,.stage img{border-radius:22px}.stage{box-shadow:var(--sh)}
-.thumb,.thumbs button,.thumbs img,.gi{border-radius:14px}
-.thumbs button.on{border-color:var(--ac);border-width:2px}
+.thumb,.thumbs>button,.thumbs img,.gi{border-radius:14px}
+.thumbs>button.on{border-color:var(--ac);border-width:2px}
 .seg button{border-radius:999px;background:var(--card)}
 .seg button.on{border-color:var(--ac);color:var(--ac);font-weight:600}
 .modal{border-radius:28px;background:var(--bg);box-shadow:var(--sh)}
@@ -152,3 +152,43 @@ nav button.on{background:var(--ac);color:var(--onac);box-shadow:none}
 .pin.active i{animation:hb 5s ease-in-out infinite;transform-origin:50% 50%}
 @keyframes hb{0%,28%,100%{transform:rotate(-45deg) scale(1)}6%{transform:rotate(-45deg) scale(1.28)}12%{transform:rotate(-45deg) scale(1.02)}18%{transform:rotate(-45deg) scale(1.2)}}
 @media(prefers-reduced-motion:reduce){.pin.active i{animation:none}}
+/* ---------- Wybór konta klienta (panel stolarza) ---------- */
+.cpicks{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.cplist{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.cpick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;cursor:pointer;min-height:52px}
+.cpick:hover{border-color:var(--ac)}
+.cpick.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}
+.cpick.sug{background:color-mix(in srgb,var(--ac) 9%,var(--card));border-style:dashed;border-color:var(--ac)}
+.cpick.on.sug{border-style:solid}
+.cav{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:var(--onac);font-weight:600}
+.cnm{display:flex;flex-direction:column;min-width:0;flex:1}
+.cnm b,.cnm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnm small{color:var(--mut);font-size:12.5px}
+.ctag{font-size:12px;font-weight:600;color:var(--ac);white-space:nowrap}
+
+/* ---------- Panel klienta ---------- */
+.cview .chero{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.cview .chero h1{margin:2px 0 4px;font-size:28px}
+.cview .chero p{margin:0}
+.cstats{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13.5px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--gry)}
+.chip.open i{background:var(--red)}.chip.done i{background:var(--grn)}
+.cprojs{margin-bottom:18px;flex-wrap:wrap}
+.cnh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.cgr{margin-top:12px}
+.cnote{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;cursor:pointer;color:inherit}
+.cnote:hover b{color:var(--ac)}
+.cnote>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ctx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+.cadd textarea{margin-top:8px}
+.cinfo{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--mut)}
+.cempty{text-align:center;padding:48px 20px}
+.cinsp{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.cinsp figure{margin:0;border:1px solid var(--line);background:var(--card);border-radius:12px;overflow:hidden}
+.cinsp img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.cinsp figcaption{display:flex;flex-direction:column;gap:2px;padding:8px 10px}
+.cinsp figcaption .link{align-self:flex-start;padding:2px 0}
+.clink{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px solid var(--line);padding:10px 0}
+.clink:first-of-type{margin-top:8px}
+.clink a{color:var(--ac);font-weight:500;word-break:break-all}

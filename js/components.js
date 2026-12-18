@@ -22,7 +22,7 @@ function Stage({src,pins,sel,onPin,onMove,info,onAdd,hide,onHide,cshow,onCom}){
    onClick=${()=>onPin&&onPin(p.id)} onDown=${e=>{if(onMove&&p.drag){e.preventDefault();dr.current=p.id;setHov(null);e.currentTarget.setPointerCapture(e.pointerId)}}}/>`)}
  </div>`}
 
-function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename}){
+function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,mine=m=>m.a==='Stolarz'}){
  const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),who=m=>m.a==='Klient'?(cname||'Klient'):m.a,cm=note.kind==='comment';
  return html`<div class="panel" id=${tid}><button class="link" onClick=${onBack}>${backLabel}</button>
   <div class="th-h"><span class=${'dot '+s}>${note.id}</span>${onRename?html`<${Edit} value=${lbl(note)} onSave=${onRename}/>`:html`<b>${lbl(note)}</b>`}${hdr}<span class="bd">${s==='done'?'Poprawiono w wersji '+note.addedIn:LBL[s]}</span></div>
@@ -32,7 +32,20 @@ function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,o
   <div class="sh">Rozmowa</div>
   <div class="msgs"><div class=${'clientbox'+(cm?' c':'')}><div class="sh">${cm?'Komentarz stolarza':'Zgłoszenie klienta'}</div><small class="meta">${who(first)} · ${fmt(first.d)}</small><p>${first.x}</p></div>
    ${rest.map((m,i)=>m.t==='ev'?html`<div class=${'ev'+(m.k==='c'?' c':'')} key=${i}>${m.x} · ${fmt(m.d)}</div>`:
-   html`<div class=${'msg'+(m.a==='Stolarz'?' me':'')} key=${i}><small>${who(m)} · ${fmt(m.d)}</small><p>${m.x}</p></div>`)}</div>
+   html`<div class=${'msg'+(mine(m)?' me':'')} key=${i}><small>${who(m)} · ${fmt(m.d)}</small><p>${m.x}</p></div>`)}</div>
   <textarea placeholder="Napisz odpowiedź…" value=${v} onInput=${e=>setV(e.target.value)}></textarea>
   <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
 
+
+// Wybór konta klienta (konta zakłada administrator w Supabase).
+// Na górze propozycja: najnowsze konto, które nie ma jeszcze żadnego projektu.
+function ClientPick({clients,used,value,onChange}){
+ const[q,setQ]=useState(''),nm=c=>c.name||c.email,sug=clients.find(c=>!used.has(c.id));
+ const f=q.trim().toLowerCase(),list=clients.filter(c=>c!==sug&&(!f||(c.name+' '+c.email).toLowerCase().includes(f)));
+ const row=(c,tag)=>html`<button type="button" key=${c.id} class=${'cpick'+(value===c.id?' on':'')+(tag?' sug':'')} aria-pressed=${value===c.id} onClick=${()=>onChange(value===c.id?null:c)}>
+  <span class="cav">${nm(c).trim().charAt(0).toUpperCase()||'?'}</span><span class="cnm"><b>${nm(c)}</b>${c.name&&html`<small>${c.email}</small>`}</span>
+  ${tag&&html`<span class="ctag">${tag}</span>`}${used.has(c.id)&&!tag&&html`<small class="meta">ma już projekt</small>`}</button>`;
+ if(!clients.length)return html`<p class="meta">Nie ma jeszcze kont klientów. Konto zakłada administrator w Supabase.</p>`;
+ return html`<div class="cpicks">${sug&&(!f||(sug.name+' '+sug.email).toLowerCase().includes(f))&&row(sug,'Propozycja · nowy klient')}
+  ${clients.length>4&&html`<input class="txt" placeholder="Szukaj klienta po imieniu lub e-mailu" value=${q} onInput=${e=>setQ(e.target.value)}/>`}
+  <div class="cplist">${list.map(c=>row(c))}${f&&!list.length&&html`<p class="meta">Brak klienta „${q}”.</p>`}</div></div>`}
