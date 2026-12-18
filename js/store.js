@@ -84,7 +84,7 @@ function createStore(sb,{isClient}){
  // ---------- wczytanie wszystkiego z bazy ------------------------------
  async function load(){
   // porcjami po 1000 wierszy (tyle Supabase oddaje najwyżej w jednym zapytaniu)
-  const q=async t=>{const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)return out}};
+  const q=async t=>{if(isClient&&(t==='project_work'||t==='todos'))return[];/* dane tylko dla stolarza */const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)return out}};
   const[P,W,V,VI,N,PI,M,TD,I,PM,PR]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles'].map(q));
   // konta klientów do wyboru przy projekcie (stolarz widzi wszystkie, klient tylko siebie), najnowsze na górze
   clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at}));
