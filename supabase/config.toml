@@ -1,0 +1,46 @@
+# Konfiguracja Supabase dla integracji z GitHubem (i Supabase CLI).
+#
+# Integracja czyta migracje z supabase/migrations/ i wykonuje te, których
+# jeszcze nie ma w bazie, po scaleniu zmian na gałęzi produkcyjnej (main).
+# Ustawienia poniżej dotyczą baz tworzonych z repozytorium (gałęzie podglądu,
+# lokalny Supabase). Ustawień projektu produkcyjnego plik sam nie zmienia,
+# chyba że zostaną wypchnięte poleceniem `supabase config push`.
+
+project_id = "stolarz-demo"
+
+[api]
+enabled = true
+# Schematy dostępne przez API (strona korzysta tylko z public).
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+# Najwięcej wierszy w jednej odpowiedzi; strona wczytuje dane porcjami po 1000.
+max_rows = 1000
+
+[db]
+# Wersja Postgresa w nowych projektach Supabase.
+major_version = 17
+
+[db.seed]
+# Brak danych startowych: przykładowe projekty dodaje się przyciskiem w panelu.
+enabled = false
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+# Prywatny bucket na zdjęcia projektów (ten sam, który tworzy migracja init).
+[storage.buckets.projekty]
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
+
+[auth]
+enabled = true
+# Adres strony; uzupełnij swoją domenę Cloudflare Pages, jeśli jest inna.
+site_url = "http://localhost:8000"
+# Konta zakłada stolarz w panelu Supabase, rejestracji ze strony nie ma.
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false
