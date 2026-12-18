@@ -17,6 +17,7 @@ function createStore(sb,{isClient}){
  const pathOf=new Map();         // projekt + adres zdjęcia w przeglądarce → ścieżka pliku w Storage
  const pk=(p,src)=>p.id+'|'+src;
  const saved=new Map();          // id projektu → ostatnio zapisany obiekt projektu
+ let clients=[];                 // konta klientów (profile z rolą „klient”)
  const idOf=k=>{let v=ids.get(k);if(!v){v=uuid();ids.set(k,v)}return v};
  const vid=(p,n)=>idOf('v:'+p.id+':'+n),nid=(p,no)=>idOf('n:'+p.id+':'+no),mid=(p,no,i)=>idOf('m:'+p.id+':'+no+':'+i);
 
@@ -26,6 +27,8 @@ function createStore(sb,{isClient}){
   {t:'projects',pk:['id'],rows:p=>[[p.id,{id:p.id,name:p.name||'',archived:!!p.archived,
     client_name:p.client.name||'',client_phone:p.client.phone||'',client_email:p.client.email||'',client_address:p.client.address||'',client_note:p.client.cnote||'',
     next_note_no:p.nid||1,client_notes_locked:!!p.clientLock}]]},
+  // przypisane konta klientów (tylko dodawanie i usuwanie)
+  {t:'project_members',pk:['project_id','user_id'],insertOnly:1,rows:p=>(p.members||[]).map(u=>[u,{project_id:p.id,user_id:u}])},
   {t:'project_work',pk:['project_id'],rows:p=>{const w=p.work||{};return[[p.id,{project_id:p.id,fronts:w.fronts||'',carcass:w.carcass||'',top:w.top||'',hardware:w.hardware||'',appliances:w.appliances||'',
     quote:num(w.quote),deposit:num(w.deposit),deposit_paid:!!w.depPaid,deadline:w.deadline||null,note:w.wnote||''}]]}},
   {t:'versions',pk:['id'],insertOnly:1,rows:p=>p.versions.map(v=>[v.n,{id:vid(p,v.n),project_id:p.id,n:v.n,created_at:iso(v.date)}])},
@@ -82,12 +85,14 @@ function createStore(sb,{isClient}){
  async function load(){
   // porcjami po 1000 wierszy (tyle Supabase oddaje najwyżej w jednym zapytaniu)
   const q=async t=>{const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)return out}};
-  const[P,W,V,VI,N,PI,M,TD,I]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations'].map(q));
+  const[P,W,V,VI,N,PI,M,TD,I,PM,PR]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles'].map(q));
+  // konta klientów do wyboru przy projekcie (stolarz widzi wszystkie, klient tylko siebie), najnowsze na górze
+  clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at}));
   const paths=[...VI.map(x=>x.path),...I.filter(x=>x.path).map(x=>x.path)],urlOf=new Map();
   for(let i=0;i<paths.length;i+=100){const{data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),URL_TTL);if(error)throw error;
    (data||[]).forEach(x=>{if(x.signedUrl)urlOf.set(x.path,x.signedUrl)})}
   const by=(arr,k)=>{const m=new Map();arr.forEach(x=>{const a=m.get(x[k])||[];a.push(x);m.set(x[k],a)});return m};
-  const vBy=by(V,'project_id'),viBy=by(VI,'version_id'),nBy=by(N,'project_id'),piBy=by(PI,'version_id'),mBy=by(M,'note_id'),tBy=by(TD,'project_id'),iBy=by(I,'project_id'),wOf=new Map(W.map(w=>[w.project_id,w]));
+  const pmBy=by(PM,'project_id'),vBy=by(V,'project_id'),viBy=by(VI,'version_id'),nBy=by(N,'project_id'),piBy=by(PI,'version_id'),mBy=by(M,'note_id'),tBy=by(TD,'project_id'),iBy=by(I,'project_id'),wOf=new Map(W.map(w=>[w.project_id,w]));
   const projects=P.sort((a,b)=>a.created_at<b.created_at?-1:1).map(r=>{const p={id:r.id};const w=wOf.get(r.id);
    const reg=path=>{const u=urlOf.get(path)||'';if(u)pathOf.set(pk(p,u),path);return u};
    const versions=(vBy.get(r.id)||[]).sort((a,b)=>a.n-b.n).map(v=>{ids.set('v:'+r.id+':'+v.n,v.id);const images={},pins={};
@@ -103,25 +108,25 @@ function createStore(sb,{isClient}){
     client:{name:r.client_name,phone:r.client_phone,email:r.client_email,address:r.client_address,cnote:r.client_note},
     work:w?{fronts:w.fronts,carcass:w.carcass,top:w.top,hardware:w.hardware,appliances:w.appliances,quote:w.quote==null?'':String(w.quote),deposit:w.deposit==null?'':String(w.deposit),depPaid:w.deposit_paid,deadline:w.deadline||'',wnote:w.note}:{},
     todos:(tBy.get(r.id)||[]).sort((a,b)=>a.position-b.position).map(x=>({id:x.id,text:x.text,done:x.done})),
-    insp:{photos:ins.filter(x=>x.type==='photo').map(x=>({id:x.id,src:reg(x.path),cap:x.caption,by:x.author_name,d:x.created_at})),
-          links:ins.filter(x=>x.type==='link').reverse().map(x=>({id:x.id,url:x.url,note:x.caption,by:x.author_name,d:x.created_at}))},
-    versions,notes});
+    insp:{photos:ins.filter(x=>x.type==='photo').map(x=>({id:x.id,src:reg(x.path),cap:x.caption,by:x.author_name,uid:x.author_id,d:x.created_at})),
+          links:ins.filter(x=>x.type==='link').reverse().map(x=>({id:x.id,url:x.url,note:x.caption,by:x.author_name,uid:x.author_id,d:x.created_at}))},
+    members:(pmBy.get(r.id)||[]).map(x=>x.user_id),versions,notes});
    return p}).filter(p=>p.versions.length);
   projects.forEach(p=>saved.set(p.id,p));
   return projects}
 
- return{load,save,subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
+ return{load,save,get clients(){return clients},subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
 
 // Hook dla panelu: wczytuje projekty i zapisuje każdą zmianę.
 function useStore(user,role){
  const isClient=role==='klient';
  const store=React.useMemo(()=>sb&&user?createStore(sb,{isClient}):null,[user&&user.id,isClient]);
- const[projects,setProjects]=useState(null),[loadErr,setLoadErr]=useState(''),[save,setSave]=useState({status:'saved',error:null}),[tick,setTick]=useState(0);
+ const[projects,setProjects]=useState(null),[clients,setClients]=useState([]),[loadErr,setLoadErr]=useState(''),[save,setSave]=useState({status:'saved',error:null}),[tick,setTick]=useState(0);
  useEffect(()=>{if(!store)return;setProjects(null);setLoadErr('');let live=true;
-  store.load().then(ps=>{if(live)setProjects(ps)},e=>{if(live)setLoadErr(e&&e.message||String(e))});
+  store.load().then(ps=>{if(live){setClients(store.clients);setProjects(ps)}},e=>{if(live)setLoadErr(e&&e.message||String(e))});
   const off=store.subscribe(setSave);return()=>{live=false;off()}},[store,tick]);
  const timer=useRef(null);
  useEffect(()=>{if(!store||!projects)return;clearTimeout(timer.current);setSave(x=>x.status==='error'||x.status==='saving'?x:{...x,status:'saving'});timer.current=setTimeout(()=>{timer.current=null;store.save(projects)},600);
   return()=>{}},[store,projects]);
  useEffect(()=>{const h=e=>{if(store&&(store.busy||timer.current)){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',h);return()=>window.removeEventListener('beforeunload',h)},[store]);
- return{projects,setProjects,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}
+ return{projects,setProjects,clients,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}

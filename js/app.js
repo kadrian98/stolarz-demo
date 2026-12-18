@@ -1,10 +1,11 @@
 // Główny panel: lista uwag, projekty, wersje, okna dialogowe.
-function Panel({user,role,onOut,projects,setProjects,save,retry}){const isClient=role==='klient';
+function Panel({user,role,onOut,projects,setProjects,clients=[],save,retry}){const isClient=role==='klient';
  const[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
  const P=projects.find(p=>p.id===pid),L=P&&lat(P),V=P&&P.versions.find(x=>x.n===ver)||L,isL=P&&ver===L.n;
  const all=projects.filter(p=>!p.archived).flatMap(p=>p.notes.filter(n=>n.kind!=='comment').map(n=>({p,n}))),stL=({p,n})=>st(n,lat(p).n);
  const inTodo=e=>stL(e)==='open'||e.n.filed===false;
  const todo=all.filter(inTodo),doneL=all.filter(e=>!inTodo(e)),ready=todo.filter(e=>stL(e)!=='open'),todoN=todo.length,doneN=doneL.length;
+ const usedClients=new Set(projects.flatMap(p=>p.members||[]));
  const fileDone=()=>{const ks=new Set(ready.map(({p,n})=>p.id+'-'+n.id));setProjects(ps=>ps.map(p=>({...p,notes:p.notes.map(n=>ks.has(p.id+'-'+n.id)?{...n,filed:true}:n)})))};
  useEffect(()=>{const id=d?'mthread':'thread';if((d?d.sel:(sel||tx))&&innerWidth<900)setTimeout(()=>{const e=document.getElementById(id);e&&e.scrollIntoView({behavior:'smooth',block:'nearest'})},60)},[sel,tx,d&&d.sel]);
  useEffect(()=>{document.documentElement.setAttribute('data-theme',thm);try{localStorage.setItem('ps-theme',thm)}catch(e){}},[thm]);
@@ -43,7 +44,7 @@ function Panel({user,role,onOut,projects,setProjects,save,retry}){const isClient
  const addFiles=async fs=>{const ok=[...fs].filter(okT);if(ok.length<fs.length)setNp(p=>({...p,err:'Pominięto pliki w niedozwolonym formacie (JPG, PNG, WebP).'}));
   for(const f of ok){try{const src=await prep(f);setNp(p=>p.imgs.length<4?{...p,imgs:[...p.imgs,{src,name:f.name}]}:{...p,err:'Maksymalnie 4 ujęcia w projekcie.'})}catch(e){setNp(p=>({...p,err:'Nie udało się wczytać '+f.name}))}}};
  const create=()=>{const id=uuid(),images={};np.imgs.forEach((m,i)=>images[i+1]=m.src);
-  const p={id,name:np.name.trim(),nid:1,notes:[],todos:[],client:{name:np.cn||'',phone:np.cp||'',address:np.ca||''},work:{},versions:[{n:1,date:new Date().toISOString(),images,pins:{}}]};
+  const p={id,name:np.name.trim(),nid:1,notes:[],todos:[],members:np.cid?[np.cid]:[],client:{name:np.cn||'',email:np.ce||'',phone:np.cp||'',address:np.ca||''},work:{},versions:[{n:1,date:new Date().toISOString(),images,pins:{}}]};
   setProjects(ps=>[...ps,p]);setNp(null);openProj(p)};
  const addNote=()=>{const p=projects.find(x=>x.id===adding.pid),Lp=lat(p),id=p.nid,now=new Date().toISOString(),cm=adding.kind==='comment',tx=adding.text.trim();
   setProj(p.id,q=>({...q,nid:q.nid+1,notes:[...q.notes.map(n=>adding.parent&&n.id===adding.parent?{...n,thread:[...n.thread,{t:'ev',k:'c',x:'Dodano niebieski komentarz (nr '+id+'): '+tx,d:now}]}:n),
@@ -114,7 +115,12 @@ function Panel({user,role,onOut,projects,setProjects,save,retry}){const isClient
     ${list.map(n=>{const s=st(n,ver);return html`<button class="row" key=${n.id} onClick=${()=>{setSel(n.id);setShot(n.shot)}}>
     <span class=${'dot '+s}>${n.id}</span><span><b>${lbl(n)}</b><br/><span class="meta">Ujęcie ${n.shot} · ${s==='done'?'Poprawiono w wersji '+n.addedIn:s==='info'?'Komentarz stolarza':LBL[s]}</span></span></button>`})}</div>`}</div></div></div>`};
  const telOf=P=>P.client.phone?'tel:'+P.client.phone.replace(/[^+\d]/g,''):null;
- const ClientTab=()=>{const c=P.client,tel=telOf(P);return html`<div class="fgrid"><div class="panel"><b>Dane klienta</b>
+ const acc=P&&clients.find(c=>(P.members||[]).includes(c.id));
+ const setAcc=c=>setProj(P.id,p=>({...p,members:c?[c.id]:[],client:c?{...p.client,name:p.client.name||c.name||c.email,email:p.client.email||c.email}:p.client}));
+ const Account=()=>html`<div class="panel"><b>Konto klienta</b>
+  <p class="meta" style=${{margin:'6px 0 10px'}}>${acc?html`Klient loguje się jako <b>${acc.email}</b> i widzi ten projekt w swoim panelu.`:'Projekt nie jest jeszcze przypisany do konta klienta. Klient go nie zobaczy.'}</p>
+  ${isClient?'':html`<${ClientPick} clients=${clients} used=${usedClients} value=${acc?acc.id:null} onChange=${setAcc}/>`}</div>`;
+ const ClientTab=()=>{const c=P.client,tel=telOf(P);return html`<div class="fgrid">${!isClient&&Account()}<div class="panel"><b>Dane klienta</b>
   <div class="acts" style=${{margin:'10px 0 14px'}}>${tel?html`<a class="btn" href=${tel} target="_top">📞 Zadzwoń ${c.phone}</a>`:html`<span class="btn dis">📞 Zadzwoń</span>`}
    ${c.email?html`<a class="btn sec" href=${'mailto:'+c.email} target="_top">✉ E-mail</a>`:html`<span class="btn sec dis">✉ E-mail</span>`}
    ${c.address?html`<a class="btn sec" href=${'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.address)} target="_blank" rel="noopener">📍 Mapa</a>`:html`<span class="btn sec dis">📍 Mapa</span>`}</div>
@@ -174,7 +180,9 @@ function Panel({user,role,onOut,projects,setProjects,save,retry}){const isClient
 
  const NewProj=()=>html`<div class="ov"><div class="modal" style=${{maxWidth:640}}><h1 style=${{marginBottom:16}}>Nowy projekt</h1>
   <label class="meta">Nazwa projektu</label><input class="txt" placeholder="np. Kuchnia – rodzina Kowalskich" value=${np.name} autofocus onInput=${e=>setNp({...np,name:e.target.value})}/>
-  <div class="fgrid two" style=${{marginTop:12}}><div><label class="meta">Klient (opcjonalnie)</label><input class="txt" placeholder="Imię i nazwisko" value=${np.cn||''} onInput=${e=>setNp({...np,cn:e.target.value})}/></div><div><label class="meta">Telefon (opcjonalnie)</label><input class="txt" type="tel" placeholder="+48 …" value=${np.cp||''} onInput=${e=>setNp({...np,cp:e.target.value})}/></div></div>
+  <label class="meta" style=${{display:'block',marginTop:14}}>Klient</label>
+  <${ClientPick} clients=${clients} used=${usedClients} value=${np.cid||null} onChange=${c=>setNp({...np,cid:c?c.id:null,cn:c?c.name||c.email:'',ce:c?c.email:''})}/>
+  <div class="fgrid two" style=${{marginTop:12}}><div><label class="meta">Klient bez konta (opcjonalnie)</label><input class="txt" placeholder="Imię i nazwisko" value=${np.cn||''} disabled=${!!np.cid} onInput=${e=>setNp({...np,cn:e.target.value})}/></div><div><label class="meta">Telefon (opcjonalnie)</label><input class="txt" type="tel" placeholder="+48 …" value=${np.cp||''} onInput=${e=>setNp({...np,cp:e.target.value})}/></div></div>
   <label class="meta" style=${{display:'block',marginTop:12}}>Adres realizacji (opcjonalnie)</label><input class="txt" value=${np.ca||''} onInput=${e=>setNp({...np,ca:e.target.value})}/>
   <label class="meta" style=${{display:'block',marginTop:16}}>Zdjęcia ujęć (1–4)</label>
   <label class="file drop" onDragOver=${e=>e.preventDefault()} onDrop=${e=>{e.preventDefault();addFiles(e.dataTransfer.files)}}><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange=${e=>{addFiles(e.target.files);e.target.value=''}}/>
@@ -220,4 +228,5 @@ function App({user,role,onOut}){const S=useStore(user,role);
  if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">S</i>Panel stolarza</span><h1>Nie udało się wczytać projektów</h1>
   <p class="err">${S.loadErr}</p><button class="btn" onClick=${S.reload}>Spróbuj ponownie</button><button class="btn sec" style=${{marginTop:8}} onClick=${onOut}>Wyloguj</button></div></div>`;
  if(!S.projects)return html`<div class="login"><p class="meta">Wczytywanie projektów…</p></div>`;
- return html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} save=${S.save} retry=${S.retry}/>`}
+ return role==='klient'?html`<${ClientPanel} user=${user} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} save=${S.save} retry=${S.retry}/>`
+  :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} save=${S.save} retry=${S.retry}/>`}

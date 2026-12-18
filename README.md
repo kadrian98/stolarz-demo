@@ -16,9 +16,10 @@ js/config.js          adres projektu Supabase i klucz publiczny
 js/utils.js           wspólne narzędzia: React + htm, formatowanie, statusy uwag
 js/demo-data.js       przykładowe projekty (przycisk „Dodaj przykładowe projekty” przy pustej bazie)
 js/pin-match.js       automatyczne dopasowanie pinezek do nowego zdjęcia
-js/components.js      komponenty: edycja nazwy, pinezka, zdjęcie z pinezkami, wątek
+js/components.js      komponenty: edycja nazwy, pinezka, zdjęcie z pinezkami, wątek, wybór klienta
 js/store.js           zapis i odczyt danych w Supabase (baza + zdjęcia w Storage)
-js/app.js             główny panel: lista uwag, projekty, wersje, okna
+js/app.js             panel stolarza: lista uwag, projekty, wersje, okna
+js/client.js          panel klienta: jego projekty, uwagi z pinezkami, odpowiedzi, inspiracje
 js/auth.js            logowanie, sesja i rola użytkownika
 js/main.js            start aplikacji
 supabase/migrations/  baza danych (tabele, reguły dostępu), pliki RRRRMMDDGGMMSS_nazwa.sql
@@ -48,6 +49,27 @@ Otwarcie `index.html` podwójnym kliknięciem też działa, ale przeglądarka bl
 - Klient widzi tylko projekty, do których jest przypisany (tabela `project_members`), i może: dodawać uwagi (jeśli projekt nie jest zablokowany), odpowiadać w wątkach i dodawać inspiracje.
 
 Zmiany innych osób widać po odświeżeniu strony.
+
+## Konta klientów
+
+Konta zakłada administrator w Supabase, strona nie ma rejestracji.
+
+1. Supabase → Authentication → Users → „Add user” → „Create new user”: e-mail i hasło, zaznacz „Auto Confirm User”.
+2. Nowe konto dostaje automatycznie rolę `klient` (tabela `profiles`, razem z adresem e-mail).
+3. Opcjonalnie wpisz imię i nazwisko, żeby stolarz widział je na liście zamiast samego e-maila (SQL Editor):
+
+   ```sql
+   update public.profiles set full_name = 'Jan Kowalski' where email = 'jan@example.com';
+   ```
+
+Stolarz przypisuje klienta do projektu:
+
+- przy tworzeniu projektu („＋ Nowy projekt” → pole „Klient”). Na górze listy jest propozycja: ostatnio dodane konto, które nie ma jeszcze projektu;
+- w istniejącym projekcie w zakładce „Klient” → „Konto klienta”.
+
+Klient po zalogowaniu widzi „Panel klienta” (`js/client.js`): tylko swoje projekty, uwagi stolarzowi z pinezką na zdjęciu, odpowiedzi w wątkach, starsze wersje i inspiracje. Nie widzi wewnętrznych komentarzy, zadań ani danych dla stolarza.
+
+Konto stolarza: w tabeli `profiles` ustaw `role = 'stolarz'`.
 
 ## Baza danych i integracja z GitHubem
 
