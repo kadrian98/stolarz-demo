@@ -1,4 +1,5 @@
 // Logowanie przez Supabase (e-mail i hasło), sesja i rola użytkownika.
+const AUTH_ERR=e=>{const m=(e&&e.message)||'';return /invalid login credentials/i.test(m)?'Nieprawidłowy e-mail lub hasło.':/email not confirmed/i.test(m)?'To konto nie zostało jeszcze potwierdzone. Potwierdź je w panelu Supabase.':/fetch|network/i.test(m)?'Brak połączenia z serwerem logowania. Spróbuj ponownie.':/rate|too many/i.test(m)?'Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.':'Nie udało się zalogować. Spróbuj ponownie.'};
 function Login(){const[em,setEm]=useState(''),[pw,setPw]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState('');
  const go=async e=>{e.preventDefault();if(!em.trim()||!pw){setErr('Wpisz e-mail i hasło.');return}setBusy(true);setErr('');
   try{const{error}=await sb.auth.signInWithPassword({email:em.trim(),password:pw});if(error)setErr(AUTH_ERR(error))}catch(x){setErr(AUTH_ERR(x))}setBusy(false)};
