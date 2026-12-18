@@ -25,7 +25,7 @@ function Stage({src,pins,sel,onPin,onMove,info,onAdd,hide,onHide,cshow,onCom}){
 function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename}){
  const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),who=m=>m.a==='Klient'?(cname||'Klient'):m.a,cm=note.kind==='comment';
  return html`<div class="panel" id=${tid}><button class="link" onClick=${onBack}>${backLabel}</button>
-  <div class="th-h"><span class=${'dot '+s}>${note.id}</span><${Edit} value=${lbl(note)} onSave=${onRename}/>${hdr}<span class="bd">${s==='done'?'Poprawiono w wersji '+note.addedIn:LBL[s]}</span></div>
+  <div class="th-h"><span class=${'dot '+s}>${note.id}</span>${onRename?html`<${Edit} value=${lbl(note)} onSave=${onRename}/>`:html`<b>${lbl(note)}</b>`}${hdr}<span class="bd">${s==='done'?'Poprawiono w wersji '+note.addedIn:LBL[s]}</span></div>
   ${ctl}
   ${parent&&html`<p class="meta" style=${{margin:'0 0 10px'}}>Dotyczy uwagi: ${openLink?html`<button class="link" style=${{padding:0,textDecoration:'underline'}} onClick=${()=>openLink(parent)}>${lbl(parent)}</button>`:lbl(parent)}</p>`}
   ${links&&links.length>0&&html`<div class="links"><div class="sh">Niebieskie komentarze przy tej uwadze</div>${links.map(c=>{const tx=c.thread[0].x.length>70?c.thread[0].x.slice(0,70)+'…':c.thread[0].x;return openLink?html`<button class="lk" key=${c.id} onClick=${()=>openLink(c)}><span class="dot info">${c.id}</span><span>${tx}</span></button>`:html`<div class="lk" key=${c.id}><span class="dot info">${c.id}</span><span>${tx}</span></div>`})}</div>`}

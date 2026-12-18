@@ -11,5 +11,5 @@ const shotsOf=v=>Object.keys(v.images).map(Number);
 const okT=f=>/^image\/(jpeg|png|webp)$/.test(f.type);
 const money=v=>(+v||0).toLocaleString('pl-PL')+' zł';
 const T=(a,d,x)=>({t:'msg',a,d,x});
-const load=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
+const load=s=>new Promise((r,j)=>{const i=new Image();if(/^https?:/.test(s)&&!s.startsWith(location.origin))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=j;i.src=s});
 const prep=f=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=async()=>{try{const im=await load(r.result),k=Math.min(1,1600/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))}catch(e){rej(e)}};r.readAsDataURL(f)});
