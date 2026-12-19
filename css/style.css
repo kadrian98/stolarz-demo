@@ -192,3 +192,10 @@ nav button.on{background:var(--ac);color:var(--onac);box-shadow:none}
 .clink{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px solid var(--line);padding:10px 0}
 .clink:first-of-type{margin-top:8px}
 .clink a{color:var(--ac);font-weight:500;word-break:break-all}
+/* Zaproszenia klientów: formularz nowego klienta i okno z linkiem */
+.cnew{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.cnew>b{display:block;margin-bottom:6px}.cnew .fgrid{gap:12px}.cnew .acts{margin-top:10px}
+.meta.small{font-size:12.5px;margin-top:8px}
+.modal.inv{max-width:580px}.modal.inv h1{margin-bottom:10px}
+.invl{margin:14px 0 12px}.invl input{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;margin-top:0}
+.modal.inv .acts{flex-wrap:wrap}

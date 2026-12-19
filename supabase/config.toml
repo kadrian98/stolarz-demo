@@ -38,9 +38,16 @@ allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
 enabled = true
 # Adres strony; uzupełnij swoją domenę Cloudflare Pages, jeśli jest inna.
 site_url = "http://localhost:8000"
-# Konta zakłada stolarz w panelu Supabase, rejestracji ze strony nie ma.
+# Rejestracji ze strony nie ma: konta klientów zakłada stolarz (funkcja invite-client).
 enable_signup = false
 
 [auth.email]
 enable_signup = false
 enable_confirmations = false
+
+# Funkcja zaproszeń klientów (supabase/functions/invite-client).
+# Integracja z GitHubem wdraża tylko funkcje wpisane tutaj.
+# verify_jwt = false: funkcja sama sprawdza sesję i rolę „stolarz”.
+[functions.invite-client]
+enabled = true
+verify_jwt = false

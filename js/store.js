@@ -87,7 +87,7 @@ function createStore(sb,{isClient}){
   const q=async t=>{if(isClient&&(t==='project_work'||t==='todos'))return[];/* dane tylko dla stolarza */const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)return out}};
   const[P,W,V,VI,N,PI,M,TD,I,PM,PR]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles'].map(q));
   // konta klientów do wyboru przy projekcie (stolarz widzi wszystkie, klient tylko siebie), najnowsze na górze
-  clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at}));
+  clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at,joined:!!x.joined_at}));
   const paths=[...VI.map(x=>x.path),...I.filter(x=>x.path).map(x=>x.path)],urlOf=new Map();
   for(let i=0;i<paths.length;i+=100){const{data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),URL_TTL);if(error)throw error;
    (data||[]).forEach(x=>{if(x.signedUrl)urlOf.set(x.path,x.signedUrl)})}
@@ -129,4 +129,6 @@ function useStore(user,role){
  useEffect(()=>{if(!store||!projects)return;clearTimeout(timer.current);setSave(x=>x.status==='error'||x.status==='saving'?x:{...x,status:'saving'});timer.current=setTimeout(()=>{timer.current=null;store.save(projects)},600);
   return()=>{}},[store,projects]);
  useEffect(()=>{const h=e=>{if(store&&(store.busy||timer.current)){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',h);return()=>window.removeEventListener('beforeunload',h)},[store]);
- return{projects,setProjects,clients,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}
+ // nowe lub zmienione konto klienta (po zaproszeniu) trafia na górę listy
+ const addClient=c=>setClients(cs=>[c,...cs.filter(x=>x.id!==c.id)]);
+ return{projects,setProjects,clients,addClient,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}

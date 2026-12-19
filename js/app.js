@@ -1,5 +1,7 @@
 // Główny panel: lista uwag, projekty, wersje, okna dialogowe.
-function Panel({user,role,onOut,projects,setProjects,clients=[],save,retry}){const isClient=role==='klient';
+function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},save,retry}){const isClient=role==='klient';
+ const[ib,setIb]=useState(null),[ac,setAc]=useState(null);// okno z linkiem zaproszenia, formularz w „Konto klienta”
+ const newNp=()=>({name:'',imgs:[],err:'',mode:clients.length?'pick':'new'});
  const[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
  const P=projects.find(p=>p.id===pid),L=P&&lat(P),V=P&&P.versions.find(x=>x.n===ver)||L,isL=P&&ver===L.n;
  const all=projects.filter(p=>!p.archived).flatMap(p=>p.notes.filter(n=>n.kind!=='comment').map(n=>({p,n}))),stL=({p,n})=>st(n,lat(p).n);
@@ -43,9 +45,16 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],save,retry}){con
   if(Q.id===pid)setVer(nv);setD(null)};
  const addFiles=async fs=>{const ok=[...fs].filter(okT);if(ok.length<fs.length)setNp(p=>({...p,err:'Pominięto pliki w niedozwolonym formacie (JPG, PNG, WebP).'}));
   for(const f of ok){try{const src=await prep(f);setNp(p=>p.imgs.length<4?{...p,imgs:[...p.imgs,{src,name:f.name}]}:{...p,err:'Maksymalnie 4 ujęcia w projekcie.'})}catch(e){setNp(p=>({...p,err:'Nie udało się wczytać '+f.name}))}}};
- const create=()=>{const id=uuid(),images={};np.imgs.forEach((m,i)=>images[i+1]=m.src);
-  const p={id,name:np.name.trim(),nid:1,notes:[],todos:[],members:np.cid?[np.cid]:[],client:{name:np.cn||'',email:np.ce||'',phone:np.cp||'',address:np.ca||''},work:{},versions:[{n:1,date:new Date().toISOString(),images,pins:{}}]};
-  setProjects(ps=>[...ps,p]);setNp(null);openProj(p)};
+ // Nowy klient z e-mailem: najpierw konto i link zaproszenia (funkcja Supabase), potem projekt.
+ const create=async()=>{let cid=np.mode==='pick'?np.cid:null,cn=(np.cn||'').trim(),ce=(np.ce||'').trim(),inv=null;const name=np.name.trim();
+  if(np.mode==='new'&&ce){if(!EMAIL_OK(ce)){setNp({...np,err:'Wpisz poprawny adres e-mail klienta albo zostaw pole puste.'});return}
+   setNp(p=>({...p,busy:true,err:''}));
+   try{const r=await inviteClient({email:ce,name:cn});cid=r.client.id;ce=r.client.email;cn=cn||r.client.name;onClient(r.client);
+    inv={name:cn,email:ce,project:name,url:r.link?inviteUrl(r.link):null,existing:r.existing}}
+   catch(e){setNp(p=>({...p,busy:false,err:e.message}));return}}
+  const id=uuid(),images={};np.imgs.forEach((m,i)=>images[i+1]=m.src);
+  const p={id,name,nid:1,notes:[],todos:[],members:cid?[cid]:[],client:{name:cn,email:ce,phone:np.cp||'',address:np.ca||''},work:{},versions:[{n:1,date:new Date().toISOString(),images,pins:{}}]};
+  setProjects(ps=>[...ps,p]);setNp(null);openProj(p);if(inv)setIb(inv)};
  const addNote=()=>{const p=projects.find(x=>x.id===adding.pid),Lp=lat(p),id=p.nid,now=new Date().toISOString(),cm=adding.kind==='comment',tx=adding.text.trim();
   setProj(p.id,q=>({...q,nid:q.nid+1,notes:[...q.notes.map(n=>adding.parent&&n.id===adding.parent?{...n,thread:[...n.thread,{t:'ev',k:'c',x:'Dodano niebieski komentarz (nr '+id+'): '+tx,d:now}]}:n),
    {id,kind:cm?'comment':'issue',parent:adding.parent||null,name:'',shot:adding.shot,from:Lp.n,addedIn:null,closedIn:null,thread:[{t:'msg',a:cm?'Stolarz':'Klient',d:now,x:tx}]}],
@@ -82,12 +91,12 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],save,retry}){con
   return{...p,id:uuid(),todos:(p.todos||[]).map(t=>({...t,id:uuid()})),insp:{photos:((p.insp&&p.insp.photos)||[]).map(x=>({...x,id:uuid()})),links:((p.insp&&p.insp.links)||[]).map(x=>({...x,id:uuid()}))}}})]);
  const List=()=>{const act=projects.filter(p=>!p.archived),arc=projects.filter(p=>p.archived),Ls=pt==='active'?act:arc;
   return html`<div><div class="bar"><h1>Projekty</h1><div class="acts"><div class="seg"><button class=${pt==='active'?'on':''} onClick=${()=>setPt('active')}>Aktywne (${act.length})</button><button class=${pt==='arch'?'on':''} onClick=${()=>setPt('arch')}>Zarchiwizowane (${arc.length})</button></div>
-   ${!isClient&&html`<button class="btn" onClick=${()=>setNp({name:'',imgs:[],err:''})}>＋ Nowy projekt</button>`}</div></div>
+   ${!isClient&&html`<button class="btn" onClick=${()=>setNp(newNp())}>＋ Nowy projekt</button>`}</div></div>
   <div class="pgrid">${Ls.map(p=>html`<div class="pc" key=${p.id}><button class="pcm" onClick=${()=>openProj(p)}><div class="thumb"><img src=${lat(p).images[1]} alt=""/></div>
    <div><b>${p.name}</b><p class="meta" style=${{margin:0}}>Wersja ${lat(p).n} · ${shotsOf(lat(p)).length} ${shotsOf(lat(p)).length===1?'ujęcie':'ujęcia'} · do zrobienia: ${p.notes.filter(n=>st(n,lat(p).n)==='open').length}${p.clientLock?' · uwagi klienta wyłączone':''}</p></div></button>
    ${p.archived&&html`<button class="btn sm sec" onClick=${()=>setProj(p.id,q=>({...q,archived:false}))}>Przywróć z archiwum</button>`}</div>`)}
    ${pt==='active'&&!isClient&&!projects.length&&html`<button class="pc newp" onClick=${seedDemo}><span>Dodaj przykładowe projekty<br/><small>Trzy projekty ze zdjęciami do wypróbowania panelu</small></span></button>`}
-   ${pt==='active'&&!isClient&&html`<button class="pc newp" onClick=${()=>setNp({name:'',imgs:[],err:''})}><span>＋ Nowy projekt<br/><small>Dodaj nazwę i zdjęcia ujęć</small></span></button>`}</div>
+   ${pt==='active'&&!isClient&&html`<button class="pc newp" onClick=${()=>setNp(newNp())}><span>＋ Nowy projekt<br/><small>Dodaj nazwę i zdjęcia ujęć</small></span></button>`}</div>
   ${pt==='arch'&&!arc.length&&html`<div class="empty">Brak zarchiwizowanych projektów.</div>`}</div>`};
  const FOPT=[['open','Aktywne'],['done','Poprawione'],['closed','Zakończone'],['info','Komentarze']];
  const AddPanel=()=>{const cm=adding.kind==='comment',par=adding.parent&&projects.find(x=>x.id===adding.pid).notes.find(n=>n.id===adding.parent);
@@ -117,9 +126,26 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],save,retry}){con
  const telOf=P=>P.client.phone?'tel:'+P.client.phone.replace(/[^+\d]/g,''):null;
  const acc=P&&clients.find(c=>(P.members||[]).includes(c.id));
  const setAcc=c=>setProj(P.id,p=>({...p,members:c?[c.id]:[],client:c?{...p.client,name:p.client.name||c.name||c.email,email:p.client.email||c.email}:p.client}));
- const Account=()=>html`<div class="panel"><b>Konto klienta</b>
-  <p class="meta" style=${{margin:'6px 0 10px'}}>${acc?html`Klient loguje się jako <b>${acc.email}</b> i widzi ten projekt w swoim panelu.`:'Projekt nie jest jeszcze przypisany do konta klienta. Klient go nie zobaczy.'}</p>
-  ${isClient?'':html`<${ClientPick} clients=${clients} used=${usedClients} value=${acc?acc.id:null} onChange=${setAcc}/>`}</div>`;
+ // Nowy link dla przypisanego konta: zaproszenie, a gdy konto jest aktywne, link do nowego hasła.
+ const relink=async c=>{setAc({pid:P.id,busy:1});
+  try{const r=await inviteClient({email:c.email,name:c.name,reset:true});onClient(r.client);setAc(null);
+   setIb({name:c.name||r.client.name,email:r.client.email,project:P.name,url:r.link?inviteUrl(r.link):null,existing:true,reset:!!(r.link&&r.link.type==='recovery')})}
+  catch(e){setAc({pid:P.id,err:e.message})}};
+ const invNew=async A=>{const em=(A.email||'').trim(),nm=(A.name||'').trim();if(!EMAIL_OK(em)){setAc({...A,err:'Wpisz poprawny adres e-mail klienta.'});return}
+  setAc({...A,busy:1,err:''});
+  try{const r=await inviteClient({email:em,name:nm});onClient(r.client);setAcc(r.client);setAc(null);
+   setIb({name:nm||r.client.name,email:r.client.email,project:P.name,url:r.link?inviteUrl(r.link):null,existing:r.existing})}
+  catch(e){setAc({...A,busy:0,err:e.message})}};
+ const Account=()=>{const A=ac&&ac.pid===P.id?ac:null;return html`<div class="panel"><b>Konto klienta</b>
+  <p class="meta" style=${{margin:'6px 0 10px'}}>${acc?html`Klient loguje się jako <b>${acc.email}</b>. ${acc.joined===false?'Zaproszenie czeka: klient nie ustawił jeszcze hasła.':'Konto jest aktywne, klient widzi ten projekt w swoim panelu.'}`:'Projekt nie jest jeszcze przypisany do konta klienta. Klient go nie zobaczy.'}</p>
+  ${acc&&html`<div class="acts" style=${{marginBottom:12}}><button class="btn sm sec" disabled=${!!(A&&A.busy)} onClick=${()=>relink(acc)}>${A&&A.busy&&!A.open?'Tworzę link…':acc.joined===false?'Nowy link zaproszenia':'Link do ustawienia nowego hasła'}</button></div>`}
+  <${ClientPick} clients=${clients} used=${usedClients} value=${acc?acc.id:null} onChange=${setAcc}/>
+  ${A&&A.open?html`<div class="cnew"><b>Nowy klient</b>
+    <div class="fgrid two"><div><label class="meta">Imię i nazwisko</label><input class="txt" placeholder="np. Anna Kowalska" value=${A.name||''} onInput=${e=>setAc({...A,name:e.target.value})}/></div>
+    <div><label class="meta">E-mail klienta</label><input class="txt" type="email" placeholder="anna@example.com" value=${A.email||''} onInput=${e=>setAc({...A,email:e.target.value,err:''})}/></div></div>
+    <div class="acts"><button class="btn sm" disabled=${!!A.busy} onClick=${()=>invNew(A)}>${A.busy?'Tworzę konto…':'Utwórz konto i link'}</button><button class="btn sm sec" onClick=${()=>setAc(null)}>Anuluj</button></div></div>`
+   :html`<button class="btn sm sec" style=${{marginTop:10}} onClick=${()=>setAc({pid:P.id,open:1,name:'',email:''})}>＋ Zaproś nowego klienta</button>`}
+  ${A&&A.err&&html`<div class="err">${A.err}</div>`}</div>`};
  const ClientTab=()=>{const c=P.client,tel=telOf(P);return html`<div class="fgrid">${!isClient&&Account()}<div class="panel"><b>Dane klienta</b>
   <div class="acts" style=${{margin:'10px 0 14px'}}>${tel?html`<a class="btn" href=${tel} target="_top">📞 Zadzwoń ${c.phone}</a>`:html`<span class="btn dis">📞 Zadzwoń</span>`}
    ${c.email?html`<a class="btn sec" href=${'mailto:'+c.email} target="_top">✉ E-mail</a>`:html`<span class="btn sec dis">✉ E-mail</span>`}
@@ -181,16 +207,19 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],save,retry}){con
  const NewProj=()=>html`<div class="ov"><div class="modal" style=${{maxWidth:640}}><h1 style=${{marginBottom:16}}>Nowy projekt</h1>
   <label class="meta">Nazwa projektu</label><input class="txt" placeholder="np. Kuchnia – rodzina Kowalskich" value=${np.name} autofocus onInput=${e=>setNp({...np,name:e.target.value})}/>
   <label class="meta" style=${{display:'block',marginTop:14}}>Klient</label>
-  <${ClientPick} clients=${clients} used=${usedClients} value=${np.cid||null} onChange=${c=>setNp({...np,cid:c?c.id:null,cn:c?c.name||c.email:'',ce:c?c.email:''})}/>
-  <div class="fgrid two" style=${{marginTop:12}}><div><label class="meta">Klient bez konta (opcjonalnie)</label><input class="txt" placeholder="Imię i nazwisko" value=${np.cn||''} disabled=${!!np.cid} onInput=${e=>setNp({...np,cn:e.target.value})}/></div><div><label class="meta">Telefon (opcjonalnie)</label><input class="txt" type="tel" placeholder="+48 …" value=${np.cp||''} onInput=${e=>setNp({...np,cp:e.target.value})}/></div></div>
-  <label class="meta" style=${{display:'block',marginTop:12}}>Adres realizacji (opcjonalnie)</label><input class="txt" value=${np.ca||''} onInput=${e=>setNp({...np,ca:e.target.value})}/>
+  <div class="seg" style=${{margin:'6px 0 10px'}}><button class=${np.mode==='pick'?'on':''} onClick=${()=>setNp({...np,mode:'pick',cn:'',ce:'',err:''})}>Wybierz konto</button><button class=${np.mode==='new'?'on':''} onClick=${()=>setNp({...np,mode:'new',cid:null,cn:'',ce:'',err:''})}>＋ Nowy klient</button></div>
+  ${np.mode==='pick'?html`<${ClientPick} clients=${clients} used=${usedClients} value=${np.cid||null} onChange=${c=>setNp({...np,cid:c?c.id:null,cn:c?c.name||c.email:'',ce:c?c.email:''})}/>`
+  :html`<div class="cnew"><div class="fgrid two"><div><label class="meta">Imię i nazwisko</label><input class="txt" placeholder="np. Anna Kowalska" value=${np.cn||''} disabled=${np.busy} onInput=${e=>setNp({...np,cn:e.target.value})}/></div>
+   <div><label class="meta">E-mail klienta</label><input class="txt" type="email" placeholder="anna@example.com" value=${np.ce||''} disabled=${np.busy} onInput=${e=>setNp({...np,ce:e.target.value,err:''})}/></div></div>
+   <p class="meta small">${(np.ce||'').trim()?'Po utworzeniu projektu dostaniesz link zaproszenia. Wyślesz go klientowi SMS-em, WhatsAppem albo e-mailem, a klient ustawi przez niego hasło i zobaczy projekt.':'Bez e-maila projekt zostanie bez konta klienta. Zaprosić klienta możesz też później w zakładce „Klient”.'}</p></div>`}
+  <div class="fgrid two" style=${{marginTop:12}}><div><label class="meta">Telefon (opcjonalnie)</label><input class="txt" type="tel" placeholder="+48 …" value=${np.cp||''} onInput=${e=>setNp({...np,cp:e.target.value})}/></div><div><label class="meta">Adres realizacji (opcjonalnie)</label><input class="txt" value=${np.ca||''} onInput=${e=>setNp({...np,ca:e.target.value})}/></div></div>
   <label class="meta" style=${{display:'block',marginTop:16}}>Zdjęcia ujęć (1–4)</label>
   <label class="file drop" onDragOver=${e=>e.preventDefault()} onDrop=${e=>{e.preventDefault();addFiles(e.dataTransfer.files)}}><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange=${e=>{addFiles(e.target.files);e.target.value=''}}/>
    <b>Kliknij lub przeciągnij tutaj zdjęcia</b><br/><span class="meta">JPG, PNG lub WebP. Każde zdjęcie to osobne ujęcie wersji 1.</span></label>
   <div class="pimgs">${np.imgs.map((m,i)=>html`<div class="thumb" key=${i}><img src=${m.src} alt=${m.name}/><button class="x" aria-label="Usuń zdjęcie" onClick=${()=>setNp({...np,imgs:np.imgs.filter((_,j)=>j!==i)})}>✕</button><span class="tag">Ujęcie ${i+1}</span></div>`)}</div>
   <button class="btn sm sec" onClick=${()=>setNp({...np,imgs:[{src:IMG1,name:'a'},{src:IMG2,name:'b'}],name:np.name||'Przykładowy projekt'})}>Użyj przykładowych zdjęć</button>
   ${np.err&&html`<div class="err">${np.err}</div>`}
-  <div class="foot"><button class="btn sec" onClick=${()=>setNp(null)}>Anuluj</button><button class="btn" disabled=${!np.name.trim()||!np.imgs.length} onClick=${create}>Utwórz projekt</button></div></div></div>`;
+  <div class="foot"><button class="btn sec" onClick=${()=>setNp(null)}>Anuluj</button><button class="btn" disabled=${!np.name.trim()||!np.imgs.length||np.busy} onClick=${create}>${np.busy?'Tworzę konto klienta…':'Utwórz projekt'}</button></div></div></div>`;
 
  const Modal=()=>{const Q=projects.find(p=>p.id===d.pid),QL=lat(Q),nv=QL.n+1,shots=shotsOf(QL),imgs={};shots.forEach(s=>imgs[s]=d.files[s]||QL.images[s]);
   const sn=d.sel&&Q.notes.find(n=>n.id===d.sel),inShot=Q.notes.filter(n=>n.shot===d.shot&&d.pins[n.id]);
@@ -217,7 +246,7 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],save,retry}){con
   <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty</button></nav>
   <div class="who">${SaveBadge(save,retry)}${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
   </header>
-  ${tab==='todo'?Todo():P?Detail():List()}${d&&Modal()}${np&&NewProj()}${lb!=null&&P&&Lightbox()}</div>`}
+  ${tab==='todo'?Todo():P?Detail():List()}${d&&Modal()}${np&&NewProj()}${lb!=null&&P&&Lightbox()}${ib&&html`<${InviteBox} inv=${ib} onClose=${()=>setIb(null)}/>`}</div>`}
 
 // Stan zapisu w nagłówku.
 const SaveBadge=(s,retry)=>s.status==='error'?html`<span class="sv err" title=${s.error||''}>Błąd zapisu <button class="link" onClick=${retry}>Spróbuj ponownie</button></span>`
@@ -229,4 +258,4 @@ function App({user,role,onOut}){const S=useStore(user,role);
   <p class="err">${S.loadErr}</p><button class="btn" onClick=${S.reload}>Spróbuj ponownie</button><button class="btn sec" style=${{marginTop:8}} onClick=${onOut}>Wyloguj</button></div></div>`;
  if(!S.projects)return html`<div class="login"><p class="meta">Wczytywanie projektów…</p></div>`;
  return role==='klient'?html`<${ClientPanel} user=${user} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} save=${S.save} retry=${S.retry}/>`
-  :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} save=${S.save} retry=${S.retry}/>`}
+  :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} onClient=${S.addClient} save=${S.save} retry=${S.retry}/>`}
