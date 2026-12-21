@@ -1,4 +1,6 @@
-# Panel stolarza
+# Meble na wymiar
+
+Na ekranie logowania i w tytule strony widać nazwę „Meble na wymiar” (bez słowa „stolarz”), bo logują się tam i stolarz, i klienci.
 
 Panel do obsługi uwag klienta na wizualizacjach mebli: pinezki na zdjęciach, wersje projektu, wątki, lista „Do zrobienia / Zrobione”, logowanie przez Supabase.
 
@@ -56,16 +58,16 @@ Zmiany innych osób widać po odświeżeniu strony.
 
 Konta klientów zakłada stolarz w panelu, bez wchodzenia do Supabase. Strona nie ma rejestracji.
 
-1. „＋ Nowy projekt” → „Klient” → „＋ Nowy klient”: imię i nazwisko oraz e-mail klienta.
+1. „＋ Nowy projekt” → „Klient” → „Nowy klient” (domyślnie): imię i nazwisko oraz e-mail klienta. Jeśli podobny klient (to samo nazwisko albo e-mail) jest już w bazie, pod polami pojawi się podpowiedź „To ktoś z nich?” z przyciskiem „Wybierz”, żeby nie zakładać drugiego konta.
 2. Po kliknięciu „Utwórz projekt” powstaje konto z rolą `klient`, przypisane do projektu, i okno z **linkiem zaproszenia**.
 3. Stolarz wysyła link klientowi sam: „Kopiuj link”, „Kopiuj wiadomość”, „Napisz e-mail” albo „Udostępnij…” (na telefonie, np. do WhatsAppa). Strona nie wysyła maili.
 4. Klient otwiera link, ustawia hasło i od razu widzi swój panel. Później loguje się e-mailem i hasłem.
 
 Inne przypadki:
 
-- **Istniejące konto**: przy „Wybierz konto” stolarz wybiera klienta z listy. Na górze jest propozycja: ostatnio dodane konto bez projektu. Jeśli w „Nowy klient” poda e-mail, który ma już aktywne konto, projekt zostanie przypisany do tego konta bez linku.
+- **Klient z bazy** (kolejny projekt dla tego samego klienta): „Klient z bazy” → wpisz imię, nazwisko lub e-mail, a lista podpowie pasujących klientów (bez wpisywania: ostatnio dodani). Enter wybiera pierwszy wynik. Jeśli klienta nie ma w bazie, przycisk „＋ Dodaj jako nowego klienta” przenosi wpisany tekst do formularza nowego klienta. Jeśli w „Nowy klient” poda się e-mail, który ma już aktywne konto, projekt zostanie przypisany do tego konta bez linku.
 - **Klient bez konta**: „Nowy klient” bez e-maila. Projekt ma tylko dane klienta, zaprosić można później.
-- **Zakładka „Klient” → „Konto klienta”**: zmiana konta, „＋ Zaproś nowego klienta”, „Nowy link zaproszenia” (gdy klient nie ustawił jeszcze hasła) albo „Link do ustawienia nowego hasła” (gdy zapomniał hasła).
+- **Zakładka „Klient” → „Konto klienta”**: „Zmień klienta” (ta sama wyszukiwarka), „Odłącz konto”, „＋ Nowy klient (spoza bazy)”, „Nowy link zaproszenia” (gdy klient nie ustawił jeszcze hasła) albo „Link do ustawienia nowego hasła” (gdy zapomniał hasła).
 
 Link działa jeden raz. Wygasa po czasie ustawionym w Supabase: Authentication → Sign In / Providers → Email → „Email OTP Expiration” (w sekundach, najwięcej 86400, czyli doba). Zaproszenie zużywa się dopiero po kliknięciu „Ustaw hasło i wejdź”, więc podgląd linku w komunikatorze go nie spali. Nowy link unieważnia poprzedni.
 

@@ -4,14 +4,14 @@ function Login(){const[em,setEm]=useState(''),[pw,setPw]=useState(''),[busy,setB
  const go=async e=>{e.preventDefault();if(!em.trim()||!pw){setErr('Wpisz e-mail i hasło.');return}setBusy(true);setErr('');
   try{const{error}=await sb.auth.signInWithPassword({email:em.trim(),password:pw});if(error)setErr(AUTH_ERR(error))}catch(x){setErr(AUTH_ERR(x))}setBusy(false)};
  return html`<div class="login"><form class="lbox" onSubmit=${go} noValidate>
-  <span class="logo"><i class="lg">S</i>Panel stolarza</span>
+  <span class="logo"><i class="lg">M</i>Meble na wymiar</span>
   <h1>Zaloguj się</h1>
   ${!sb?html`<p class="err">Logowanie nie jest jeszcze skonfigurowane: brakuje adresu projektu Supabase lub klucza.</p>`:''}
   <div class="fld"><label for="lem">E-mail</label><input id="lem" class="txt" type="email" autocomplete="username" value=${em} onInput=${e=>setEm(e.target.value)} disabled=${!sb}/></div>
   <div class="fld"><label for="lpw">Hasło</label><input id="lpw" class="txt" type="password" autocomplete="current-password" value=${pw} onInput=${e=>setPw(e.target.value)} disabled=${!sb}/></div>
   ${err&&html`<p class="err" role="alert">${err}</p>`}
   <button class="btn" type="submit" disabled=${busy||!sb}>${busy?'Logowanie…':'Zaloguj się'}</button>
-  <p class="meta">Nie masz konta? Poproś stolarza o dostęp.</p>
+  <p class="meta">Nie masz konta? Dostęp dostaniesz w zaproszeniu od wykonawcy.</p>
  </form></div>`}
 function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(undefined),[inv,setInv]=useState(()=>sb&&readInvite()),uid=ses&&ses.user.id;
  // Rola z tabeli profiles (stolarz / klient). Gdy nie da się jej odczytać, panel działa jak dla stolarza.

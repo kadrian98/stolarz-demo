@@ -1,7 +1,11 @@
 // Główny panel: lista uwag, projekty, wersje, okna dialogowe.
 function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},rd=RD0,save,retry}){const isClient=role==='klient';
  const[ib,setIb]=useState(null),[ac,setAc]=useState(null);// okno z linkiem zaproszenia, formularz w „Konto klienta”
- const newNp=()=>({name:'',imgs:[],err:'',mode:clients.length?'pick':'new'});
+ const newNp=()=>({name:'',imgs:[],err:'',mode:'new'});
+ // Podobni klienci w bazie do tego, co stolarz wpisuje jako nowego klienta (żeby nie dublować kont).
+ const dupOf=(cn,ce)=>{const n=(cn||'').trim().toLowerCase(),e=(ce||'').trim().toLowerCase(),ep=e.split('@')[0];
+  return clients.filter(c=>{const m=(c.email||'').toLowerCase(),k=(c.name||'').toLowerCase();return(e&&m===e)||(n.length>=3&&k.includes(n))||(ep.length>=3&&m.split('@')[0].startsWith(ep))}).slice(0,3)};
+ const fromQ=q=>q.includes('@')?{name:'',email:q}:{name:q,email:''};
  const[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
  const P=projects.find(p=>p.id===pid),L=P&&lat(P),V=P&&P.versions.find(x=>x.n===ver)||L,isL=P&&ver===L.n;
  const all=projects.filter(p=>!p.archived).flatMap(p=>p.notes.filter(n=>n.kind!=='comment').map(n=>({p,n}))),stL=({p,n})=>st(n,lat(p).n);
@@ -147,12 +151,12 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
  const Account=()=>{const A=ac&&ac.pid===P.id?ac:null;return html`<div class="panel"><b>Konto klienta</b>
   <p class="meta" style=${{margin:'6px 0 10px'}}>${acc?html`Klient loguje się jako <b>${acc.email}</b>. ${acc.joined===false?'Zaproszenie czeka: klient nie ustawił jeszcze hasła.':'Konto jest aktywne, klient widzi ten projekt w swoim panelu.'}`:'Projekt nie jest jeszcze przypisany do konta klienta. Klient go nie zobaczy.'}</p>
   ${acc&&html`<div class="acts" style=${{marginBottom:12}}><button class="btn sm sec" disabled=${!!(A&&A.busy)} onClick=${()=>relink(acc)}>${A&&A.busy&&!A.open?'Tworzę link…':acc.joined===false?'Nowy link zaproszenia':'Link do ustawienia nowego hasła'}</button></div>`}
-  <${ClientPick} clients=${clients} used=${usedClients} value=${acc?acc.id:null} onChange=${setAcc}/>
+  ${!(A&&A.open)&&html`<${ClientSearch} clients=${clients} used=${usedClients} value=${acc?acc.id:null} onChange=${setAcc} onClear=${()=>setAcc(null)} onNew=${q=>setAc({pid:P.id,open:1,...fromQ(q)})}/>`}
   ${A&&A.open?html`<div class="cnew"><b>Nowy klient</b>
     <div class="fgrid two"><div><label class="meta">Imię i nazwisko</label><input class="txt" placeholder="np. Anna Kowalska" value=${A.name||''} onInput=${e=>setAc({...A,name:e.target.value})}/></div>
     <div><label class="meta">E-mail klienta</label><input class="txt" type="email" placeholder="anna@example.com" value=${A.email||''} onInput=${e=>setAc({...A,email:e.target.value,err:''})}/></div></div>
     <div class="acts"><button class="btn sm" disabled=${!!A.busy} onClick=${()=>invNew(A)}>${A.busy?'Tworzę konto…':'Utwórz konto i link'}</button><button class="btn sm sec" onClick=${()=>setAc(null)}>Anuluj</button></div></div>`
-   :html`<button class="btn sm sec" style=${{marginTop:10}} onClick=${()=>setAc({pid:P.id,open:1,name:'',email:''})}>＋ Zaproś nowego klienta</button>`}
+   :html`<button class="btn sm sec" style=${{marginTop:10}} onClick=${()=>setAc({pid:P.id,open:1,name:'',email:''})}>＋ Nowy klient (spoza bazy)</button>`}
   ${A&&A.err&&html`<div class="err">${A.err}</div>`}</div>`};
  const ClientTab=()=>{const c=P.client,tel=telOf(P);return html`<div class="fgrid">${!isClient&&Account()}${AccList(P)}<div class="panel"><b>Dane klienta</b>
   <div class="acts" style=${{margin:'10px 0 14px'}}>${tel?html`<a class="btn" href=${tel} target="_top">📞 Zadzwoń ${c.phone}</a>`:html`<span class="btn dis">📞 Zadzwoń</span>`}
@@ -220,11 +224,13 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
  const NewProj=()=>html`<div class="ov"><div class="modal" style=${{maxWidth:640}}><h1 style=${{marginBottom:16}}>Nowy projekt</h1>
   <label class="meta">Nazwa projektu</label><input class="txt" placeholder="np. Kuchnia – rodzina Kowalskich" value=${np.name} autofocus onInput=${e=>setNp({...np,name:e.target.value})}/>
   <label class="meta" style=${{display:'block',marginTop:14}}>Klient</label>
-  <div class="seg" style=${{margin:'6px 0 10px'}}><button class=${np.mode==='pick'?'on':''} onClick=${()=>setNp({...np,mode:'pick',cn:'',ce:'',err:''})}>Wybierz konto</button><button class=${np.mode==='new'?'on':''} onClick=${()=>setNp({...np,mode:'new',cid:null,cn:'',ce:'',err:''})}>＋ Nowy klient</button></div>
-  ${np.mode==='pick'?html`<${ClientPick} clients=${clients} used=${usedClients} value=${np.cid||null} onChange=${c=>setNp({...np,cid:c?c.id:null,cn:c?c.name||c.email:'',ce:c?c.email:''})}/>`
-  :html`<div class="cnew"><div class="fgrid two"><div><label class="meta">Imię i nazwisko</label><input class="txt" placeholder="np. Anna Kowalska" value=${np.cn||''} disabled=${np.busy} onInput=${e=>setNp({...np,cn:e.target.value})}/></div>
+  <div class="seg" style=${{margin:'6px 0 10px'}}><button class=${np.mode==='new'?'on':''} onClick=${()=>setNp({...np,mode:'new',cid:null,cn:'',ce:'',err:''})}>Nowy klient</button><button class=${np.mode==='pick'?'on':''} onClick=${()=>setNp({...np,mode:'pick',cid:null,cn:'',ce:'',err:''})}>Klient z bazy${clients.length?' ('+clients.length+')':''}</button></div>
+  ${np.mode==='pick'?html`<${ClientSearch} clients=${clients} used=${usedClients} value=${np.cid||null} autoFocus=${1} onChange=${c=>setNp({...np,cid:c?c.id:null,cn:c?c.name||c.email:'',ce:c?c.email:''})} onNew=${q=>{const v=fromQ(q);setNp({...np,mode:'new',cid:null,cn:v.name,ce:v.email,err:''})}}/>`
+  :(()=>{const dup=dupOf(np.cn,np.ce),same=dup.find(c=>c.email.toLowerCase()===(np.ce||'').trim().toLowerCase());return html`<div class="cnew"><div class="fgrid two"><div><label class="meta">Imię i nazwisko</label><input class="txt" placeholder="np. Anna Kowalska" value=${np.cn||''} disabled=${np.busy} onInput=${e=>setNp({...np,cn:e.target.value})}/></div>
    <div><label class="meta">E-mail klienta</label><input class="txt" type="email" placeholder="anna@example.com" value=${np.ce||''} disabled=${np.busy} onInput=${e=>setNp({...np,ce:e.target.value,err:''})}/></div></div>
-   <p class="meta small">${(np.ce||'').trim()?'Po utworzeniu projektu dostaniesz link zaproszenia. Wyślesz go klientowi SMS-em, WhatsAppem albo e-mailem, a klient ustawi przez niego hasło i zobaczy projekt.':'Bez e-maila projekt zostanie bez konta klienta. Zaprosić klienta możesz też później w zakładce „Klient”.'}</p></div>`}
+   ${dup.length>0&&html`<div class="cdup"><small class="meta">${same?'Ten e-mail jest już w bazie. Wybierz tego klienta:':'Podobni klienci są już w bazie. To ktoś z nich?'}</small>
+    ${dup.map(c=>html`<${CRow} key=${c.id} c=${c} used=${usedClients} tag="Wybierz" onClick=${()=>setNp({...np,mode:'pick',cid:c.id,cn:c.name||c.email,ce:c.email,err:''})}/>`)}</div>`}
+   <p class="meta small">${(np.ce||'').trim()?'Po utworzeniu projektu dostaniesz link zaproszenia. Wyślesz go klientowi SMS-em, WhatsAppem albo e-mailem, a klient ustawi przez niego hasło i zobaczy projekt.':'Bez e-maila projekt zostanie bez konta klienta. Zaprosić klienta możesz też później w zakładce „Klient”.'}</p></div>`})()}
   <div class="fgrid two" style=${{marginTop:12}}><div><label class="meta">Telefon (opcjonalnie)</label><input class="txt" type="tel" placeholder="+48 …" value=${np.cp||''} onInput=${e=>setNp({...np,cp:e.target.value})}/></div><div><label class="meta">Adres realizacji (opcjonalnie)</label><input class="txt" value=${np.ca||''} onInput=${e=>setNp({...np,ca:e.target.value})}/></div></div>
   <label class="meta" style=${{display:'block',marginTop:16}}>Zdjęcia ujęć (1–4)</label>
   <label class="file drop" onDragOver=${e=>e.preventDefault()} onDrop=${e=>{e.preventDefault();addFiles(e.dataTransfer.files)}}><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange=${e=>{addFiles(e.target.files);e.target.value=''}}/>
@@ -255,7 +261,7 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
    <div class="foot"><button class="btn sec" onClick=${()=>setD(null)}>Anuluj</button><button class="btn" disabled=${!d.files[shots[0]]&&!shots.some(s=>d.files[s])||d.busy} onClick=${publish}>Opublikuj wersję ${nv}</button></div></div></div>`};
 
  const target=P||(projects.length===1?projects[0]:null);
- return html`<div class="wrap"><header><span class="logo"><i class="lg">S</i>Panel stolarza</span>
+ return html`<div class="wrap"><header><span class="logo"><i class="lg">M</i>Panel stolarza</span>
   <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty${totU?html` <span class="nw">${totU}</span>`:''}</button></nav>
   <div class="who">${SaveBadge(save,retry)}${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
   </header>
@@ -267,7 +273,7 @@ const SaveBadge=(s,retry)=>s.status==='error'?html`<span class="sv err" title=${
 
 // Wczytuje projekty z Supabase, potem pokazuje panel. Każda zmiana w panelu zapisuje się sama.
 function App({user,role,onOut}){const S=useStore(user,role);
- if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">S</i>Panel stolarza</span><h1>Nie udało się wczytać projektów</h1>
+ if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">M</i>Meble na wymiar</span><h1>Nie udało się wczytać projektów</h1>
   <p class="err">${S.loadErr}</p><button class="btn" onClick=${S.reload}>Spróbuj ponownie</button><button class="btn sec" style=${{marginTop:8}} onClick=${onOut}>Wyloguj</button></div></div>`;
  if(!S.projects)return html`<div class="login"><p class="meta">Wczytywanie projektów…</p></div>`;
  return role==='klient'?html`<${ClientPanel} user=${user} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} rd=${S.rd} accept=${S.accept} save=${S.save} retry=${S.retry}/>`

@@ -153,13 +153,15 @@ nav button.on{background:var(--ac);color:var(--onac);box-shadow:none}
 @keyframes hb{0%,28%,100%{transform:rotate(-45deg) scale(1)}6%{transform:rotate(-45deg) scale(1.28)}12%{transform:rotate(-45deg) scale(1.02)}18%{transform:rotate(-45deg) scale(1.2)}}
 @media(prefers-reduced-motion:reduce){.pin.active i{animation:none}}
 /* ---------- Wybór konta klienta (panel stolarza) ---------- */
-.cpicks{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .cplist{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
 .cpick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;cursor:pointer;min-height:52px}
 .cpick:hover{border-color:var(--ac)}
 .cpick.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}
-.cpick.sug{background:color-mix(in srgb,var(--ac) 9%,var(--card));border-style:dashed;border-color:var(--ac)}
-.cpick.on.sug{border-style:solid}
+.csearch,.cdup,.csel{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.cdup{margin-top:12px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--ac) 8%,var(--card))}
+.csel .acts{gap:12px;align-items:center}
+.cnone{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;color:var(--mut)}
+.csearch>.link{align-self:flex-start}
 .cav{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:var(--onac);font-weight:600}
 .cnm{display:flex;flex-direction:column;min-width:0;flex:1}
 .cnm b,.cnm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
