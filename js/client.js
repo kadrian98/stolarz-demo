@@ -92,12 +92,8 @@ function ClientPanel({user,name,onOut,projects,setProjects,rd=RD0,accept,save,re
    <h1 id="cam2h">Na pewno akceptujesz projekt?</h1>
    <div id="cam2d"><p>Po akceptacji <b>nie będzie już powrotu</b>: projekt „${P.name}” w wersji ${L.n} trafia do produkcji. Stolarz zamawia materiały i zaczyna pracę dokładnie według tych wizualizacji.</p>
    <p class="meta">Późniejsze zmiany trzeba będzie osobno uzgodnić ze stolarzem i mogą oznaczać dodatkowy koszt oraz dłuższy termin.</p></div>
-   <div class="foot"><button class="btn sec" onClick=${()=>setAm({...am,step:1})}>Wróć</button><button class="btn" autofocus onClick=${()=>setAm({...am,step:3,err:''})}>Tak, akceptuję</button></div></div></div>`}
-  ${am&&am.step===3&&html`<div class="ov"><div class="modal cam cconf" role="alertdialog" aria-modal="true" aria-labelledby="cam3h" aria-describedby="cam3d"><div class="cico wink" aria-hidden="true">🙂</div>
-   <h1 id="cam3h">Czy na pewno, na pewno?</h1>
-   <p id="cam3d">Pytamy ostatni raz, obiecujemy. Po tym kliknięciu stolarz parzy kawę ☕ i zaczyna ostrzyć dłuta.</p>
    ${am.err&&html`<p class="err" role="alert">${am.err}</p>`}
-   <div class="foot"><button class="btn sec" disabled=${am.busy} onClick=${()=>setAm(null)}>Jeszcze się zastanowię</button><button class="btn" autofocus disabled=${am.busy} onClick=${doAccept}>${am.busy?'Zapisywanie…':'Tak, na 100%!'}</button></div></div></div>`}
+   <div class="foot"><button class="btn sec" onClick=${()=>setAm({...am,step:1,err:''})} disabled=${am.busy}>Wróć</button><button class="btn" autofocus disabled=${am.busy} onClick=${doAccept}>${am.busy?'Zapisywanie…':'Tak, akceptuję'}</button></div></div></div>`}
   ${am&&am.step===1&&html`<div class="ov"><div class="modal cam" role="dialog" aria-modal="true" aria-labelledby="camh"><h1 id="camh">Akceptacja projektu</h1>
    ${openL>0&&html`<p class="cwarn">${openL} ${openL===1?'uwaga czeka':openL<5?'uwagi czekają':'uwag czeka'} jeszcze na poprawkę. Po akceptacji nie dodasz nowych uwag do tej wersji.</p>`}
    <blockquote>${statement}</blockquote>
