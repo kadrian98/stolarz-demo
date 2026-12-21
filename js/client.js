@@ -87,14 +87,24 @@ function ClientPanel({user,name,onOut,projects,setProjects,rd=RD0,accept,save,re
   ${accL?html`<div class="accb"><b>✓ Projekt zaakceptowany</b> <span>Wersja ${accL.n} · ${fmt(accL.at)}</span><span class="meta">Nowych uwag do tej wersji nie można już dodać. Jeśli chcesz coś zmienić, napisz w istniejącym wątku albo skontaktuj się ze stolarzem.</span></div>`
    :html`<div class="cacc"><div><b>${accLast?`Zaakceptowano wersję ${accLast.n}. Stolarz dodał nową wersję ${L.n}.`:'Projekt Ci odpowiada?'}</b>
     <span class="meta">Gdy wszystko się zgadza, zaakceptuj aktualną wersję (${L.n}). Stolarz dostanie potwierdzenie, że może zaczynać realizację.</span></div>
-    <button class="btn" onClick=${()=>{setAdding(null);setAm({chk:false,busy:false,err:''})}}>✓ Akceptuję projekt</button></div>`}
-  ${am&&html`<div class="ov"><div class="modal cam" role="dialog" aria-modal="true" aria-labelledby="camh"><h1 id="camh">Akceptacja projektu</h1>
+    <button class="btn" onClick=${()=>{setAdding(null);setAm({step:1,chk:false,busy:false,err:''})}}>✓ Akceptuję projekt</button></div>`}
+  ${am&&am.step===2&&html`<div class="ov"><div class="modal cam cconf" role="alertdialog" aria-modal="true" aria-labelledby="cam2h" aria-describedby="cam2d"><div class="cico" aria-hidden="true">⚠️</div>
+   <h1 id="cam2h">Na pewno akceptujesz projekt?</h1>
+   <div id="cam2d"><p>Po akceptacji <b>nie będzie już powrotu</b>: projekt „${P.name}” w wersji ${L.n} trafia do produkcji. Stolarz zamawia materiały i zaczyna pracę dokładnie według tych wizualizacji.</p>
+   <p class="meta">Późniejsze zmiany trzeba będzie osobno uzgodnić ze stolarzem i mogą oznaczać dodatkowy koszt oraz dłuższy termin.</p></div>
+   <div class="foot"><button class="btn sec" onClick=${()=>setAm({...am,step:1})}>Wróć</button><button class="btn" autofocus onClick=${()=>setAm({...am,step:3,err:''})}>Tak, akceptuję</button></div></div></div>`}
+  ${am&&am.step===3&&html`<div class="ov"><div class="modal cam cconf" role="alertdialog" aria-modal="true" aria-labelledby="cam3h" aria-describedby="cam3d"><div class="cico wink" aria-hidden="true">🙂</div>
+   <h1 id="cam3h">Czy na pewno, na pewno?</h1>
+   <p id="cam3d">Pytamy ostatni raz, obiecujemy. Po tym kliknięciu stolarz parzy kawę ☕ i zaczyna ostrzyć dłuta.</p>
+   ${am.err&&html`<p class="err" role="alert">${am.err}</p>`}
+   <div class="foot"><button class="btn sec" disabled=${am.busy} onClick=${()=>setAm(null)}>Jeszcze się zastanowię</button><button class="btn" autofocus disabled=${am.busy} onClick=${doAccept}>${am.busy?'Zapisywanie…':'Tak, na 100%!'}</button></div></div></div>`}
+  ${am&&am.step===1&&html`<div class="ov"><div class="modal cam" role="dialog" aria-modal="true" aria-labelledby="camh"><h1 id="camh">Akceptacja projektu</h1>
    ${openL>0&&html`<p class="cwarn">${openL} ${openL===1?'uwaga czeka':openL<5?'uwagi czekają':'uwag czeka'} jeszcze na poprawkę. Po akceptacji nie dodasz nowych uwag do tej wersji.</p>`}
    <blockquote>${statement}</blockquote>
    <label class="chk"><input type="checkbox" checked=${am.chk} onChange=${e=>setAm({...am,chk:e.target.checked})}/>Potwierdzam powyższe oświadczenie</label>
    <p class="meta small">Akceptacja zapisze się z datą i Twoim adresem e-mail (${user.email}). Nie da się jej cofnąć w aplikacji.</p>
    ${am.err&&html`<p class="err" role="alert">${am.err}</p>`}
-   <div class="foot"><button class="btn sec" onClick=${()=>setAm(null)}>Anuluj</button><button class="btn" disabled=${!am.chk||am.busy} onClick=${doAccept}>${am.busy?'Zapisywanie…':'Akceptuję projekt'}</button></div></div></div>`}
+   <div class="foot"><button class="btn sec" onClick=${()=>setAm(null)}>Anuluj</button><button class="btn" disabled=${!am.chk} onClick=${()=>setAm({...am,step:2})}>Akceptuję projekt</button></div></div></div>`}
   ${P.versions.length>1&&tab==='uwagi'&&html`<div class="seg" role="group" aria-label="Wersja projektu" style=${{marginBottom:14}}>${P.versions.map(v=>html`<button key=${v.n} class=${v.n===vn?'on':''} onClick=${()=>{setVer(v.n);setAdding(null)}}>Wersja ${v.n}${v.n===L.n?' (aktualna)':''}</button>`)}</div>`}
   <div class="seg" style=${{marginBottom:18}}><button class=${tab==='uwagi'?'on':''} onClick=${()=>setTab('uwagi')}>Wizualizacje i uwagi${nU(P)>0&&html` <span class="nw">${nU(P)} ${nowe(nU(P))}</span>`}</button><button class=${tab==='insp'?'on':''} onClick=${()=>{setTab('insp');setAdding(null)}}>Inspiracje${nI?' ('+nI+')':''}</button></div>
   ${tab==='uwagi'?Viz():Insp()}</div>`}

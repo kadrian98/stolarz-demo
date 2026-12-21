@@ -100,7 +100,7 @@ npx supabase functions deploy invite-client --no-verify-jwt --project-ref ssgarq
 
 Otwarcie wątku oznacza go jako przeczytany, a nowe wiadomości są w nim wyróżnione. Stan odczytu zapisuje się w bazie (`note_reads`) osobno dla każdej osoby, więc działa na każdym urządzeniu. Nowe wiadomości innych osób widać po odświeżeniu strony.
 
-**Akceptacja:** klient w swoim panelu klika „✓ Akceptuję projekt”, czyta oświadczenie, zaznacza potwierdzenie i akceptuje aktualną wersję.
+**Akceptacja:** klient w swoim panelu klika „✓ Akceptuję projekt”, czyta oświadczenie i zaznacza potwierdzenie. Potem są jeszcze dwa okienka: „Na pewno akceptujesz projekt?” (nie będzie powrotu, projekt trafia do produkcji) i na koniec, z przymrużeniem oka, „Czy na pewno, na pewno? 🙂”. Akceptacja zapisuje się dopiero po „Tak, na 100%!”. „Wróć” i „Jeszcze się zastanowię” niczego nie zapisują.
 - Baza zapisuje w `project_acceptances` wersję, treść oświadczenia, konto klienta (e-mail, imię) i datę serwera.
 - Wpisu nie da się z aplikacji zmienić ani usunąć. Stolarz nie może akceptować za klienta.
 - Po akceptacji klient nie doda nowych uwag do tej wersji (pilnuje tego też baza), ale może odpowiadać w wątkach.
