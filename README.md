@@ -89,6 +89,15 @@ Wdrożenie ręczne (gdyby integracja jej nie wdrożyła), z folderu repozytorium
 npx supabase functions deploy invite-client --no-verify-jwt --project-ref ssgarqbxrtzqtydadutu
 ```
 
+## Regulamin i polityka prywatności
+
+- Dokumenty są pod adresem strony z `#regulamin` i `#prywatnosc`. Otwierają się bez logowania, mają przycisk „Drukuj / PDF”, a linki do nich są na ekranie logowania, przy ustawianiu hasła i w stopce panelu klienta.
+- Dane firmy (administrator danych, usługodawca) wstawiają się same z „⚙ Dane firmy”. Bez nich dokument pokazuje czerwone pola „[do uzupełnienia]”.
+- Przy ustawianiu hasła z zaproszenia klient musi zaznaczyć „Akceptuję Regulamin i potwierdzam zapoznanie się z Polityką prywatności”. Klient, który ma już konto, zobaczy ten sam ekran przy najbliższym logowaniu.
+- Akceptacja zapisuje się w tabeli `legal_consents` (kto, który dokument, wersja, data z serwera). Wpisów nie da się zmienić ani usunąć z aplikacji. Stolarz widzi datę akceptacji w zakładce „Klient” → „Konto klienta”.
+- **Zmiana dokumentów:** treść jest w `js/legal.js`. Po istotnej zmianie ustaw nową wartość `LEGAL_V` (np. datę zmiany) i `LEGAL_DATE`. Każdy klient przy następnym logowaniu zaakceptuje nową wersję.
+- Treść to rzetelny wzór oparty na RODO i ustawie o świadczeniu usług drogą elektroniczną, ale **nie jest poradą prawną**. Przed udostępnieniem klientom warto, żeby przejrzał ją prawnik.
+
 ## Dane firmy i „wykonawca”
 
 Stolarz klika w nagłówku „⚙ Dane firmy” i uzupełnia:

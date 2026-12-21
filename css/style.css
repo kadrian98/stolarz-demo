@@ -270,3 +270,17 @@ nav button.on{background:var(--ac);color:var(--onac);box-shadow:none}
 .clogo{height:40px;max-width:120px;object-fit:contain;border-radius:8px}
 .who .av{flex-basis:30px;width:30px;height:30px;font-size:12px}
 .cfoot{margin:28px 0 8px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut);font-size:13.5px}.cfoot a{color:inherit}
+
+/* Regulamin i polityka prywatności */
+.lchk{display:flex;gap:10px;align-items:flex-start;margin:6px 0 10px;font-size:14px;line-height:1.45}.lchk input{margin-top:3px;flex:0 0 auto}
+.lchk a,.llinks a,.legal a{color:var(--ac)}
+.lfoot{text-align:center;margin-top:8px}
+.cfoot .llinks{margin-left:auto}
+.legal-wrap{max-width:820px;margin:0 auto;padding:20px 20px 60px}
+.legal-nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.legal-nav a{color:var(--fg)}.legal-nav span{margin-left:auto}
+.legal{line-height:1.6;font-size:15.5px}.legal h1{margin:0 0 4px}.legal h2{font-size:17px;margin:26px 0 8px}
+.legal ol,.legal ul{padding-left:22px;margin:6px 0}.legal li{margin:5px 0}
+.lph{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);border-radius:4px;padding:0 4px}
+.lwarn{border:1px solid var(--red);color:var(--red);border-radius:10px;padding:8px 12px}
+@media print{.legal-nav{display:none}.legal-wrap{padding:0;max-width:none}body{background:#fff;color:#000}.legal a{color:#000}}
