@@ -1,5 +1,5 @@
 // Główny panel: lista uwag, projekty, wersje, okna dialogowe.
-function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},save,retry}){const isClient=role==='klient';
+function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},rd=RD0,save,retry}){const isClient=role==='klient';
  const[ib,setIb]=useState(null),[ac,setAc]=useState(null);// okno z linkiem zaproszenia, formularz w „Konto klienta”
  const newNp=()=>({name:'',imgs:[],err:'',mode:clients.length?'pick':'new'});
  const[tab,setTab]=useState('todo'),[lt,setLt]=useState('todo'),[pid,setPid]=useState(null),[ver,setVer]=useState(1),[shot,setShot]=useState(1),[sel,setSel]=useState(null),[d,setD]=useState(null),[np,setNp]=useState(null),[adding,setAdding]=useState(null),[del,setDel]=useState(false),[ptab,setPtab]=useState('viz'),[moving,setMoving]=useState(null),[tx,setTx]=useState(null),[flt,setFlt]=useState([]),[fo,setFo]=useState(false),[ti,setTi]=useState(''),[cshow,setCshow]=useState(false),[itab,setItab]=useState('photos'),[lb,setLb]=useState(null),[iby,setIby]=useState('Klient'),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),[hide,setHide]=useState(false),[thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}}),[pt,setPt]=useState('active');
@@ -63,10 +63,18 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
  const info=(p,id)=>{const n=p.notes.find(x=>x.id===id);return n&&{t:lbl(n),x:n.thread[0].x}};
  const SegBtns=(s,fn,dis,two)=>(two?[['open','Do poprawy'],['done','Poprawiono w tej wersji']]:[['open','Do poprawy'],['done','Poprawiono'],['closed','Zamknięty']]).map(([k,l])=>html`<button key=${k} class=${(s===k?'on ':'')+k} disabled=${dis} onClick=${()=>fn(k)}>${l}</button>`);
  const cur=P&&P.notes.find(n=>n.id===sel);
+ // Otwarty wątek (w projekcie albo rozwinięty na liście uwag) zostaje oznaczony jako przeczytany.
+ // „seen” pamięta poprzednie odczytanie, żeby w otwartym wątku wyróżnić nowe wiadomości.
+ const[seen,setSeen]=useState(null);
+ const openT=cur?{p:P,n:cur}:tx?all.find(e=>e.p.id+'-'+e.n.id===tx)||null:null,openK=openT?openT.p.id+':'+openT.n.id:'';
+ useEffect(()=>{if(!openT)return;setSeen({k:openK,at:rd.readAt(openT.p,openT.n)});rd.markRead(openT.p,openT.n)},[openK]);
+ const seenFor=(p,n)=>seen&&seen.k===p.id+':'+n.id?rd.isNewFor(seen.at):()=>false;
+ const nU=p=>p.notes.filter(n=>rd.unread(p,n)).length,totU=projects.filter(p=>!p.archived).reduce((a,p)=>a+nU(p),0);
+ const accL=p=>(p.acc||[]).slice(-1)[0];
 
- const pinsOf=(p,sh,vn,useF)=>{const vv=p.versions.find(x=>x.n===vn),isLp=vn===lat(p).n;return p.notes.filter(n=>n.shot===sh&&vv.pins[n.id]&&n.from<=vn&&(!useF||!flt.length||flt.includes(st(n,vn))||n.id===sel)).map(n=>({id:n.id,status:st(n,vn),drag:moving===n.id&&isLp,...vv.pins[n.id]}))};
+ const pinsOf=(p,sh,vn,useF)=>{const vv=p.versions.find(x=>x.n===vn),isLp=vn===lat(p).n;return p.notes.filter(n=>n.shot===sh&&vv.pins[n.id]&&n.from<=vn&&(!useF||!flt.length||flt.includes(st(n,vn))||n.id===sel)).map(n=>({id:n.id,status:st(n,vn),drag:moving===n.id&&isLp,unread:rd.unread(p,n),...vv.pins[n.id]}))};
  const ThreadFor=(p,n,vn,onBack,bl,openLink)=>{const Lp=lat(p),isLp=vn===Lp.n,mv=moving===n.id&&isLp,s=st(n,vn),cm=n.kind==='comment';
-  return html`<${Thread} key=${p.id+'-'+n.id} tid="thread" cname=${(p.client.name||'').trim()} backLabel=${bl} note=${n} s=${s} openLink=${openLink}
+  return html`<${Thread} key=${p.id+'-'+n.id} tid="thread" cname=${(p.client.name||'').trim()} backLabel=${bl} note=${n} s=${s} openLink=${openLink} isNew=${seenFor(p,n)}
    links=${cm?[]:p.notes.filter(c=>c.kind==='comment'&&c.parent===n.id)} parent=${cm&&n.parent?p.notes.find(x=>x.id===n.parent):null}
    hdr=${!isClient&&html`<button class=${'btn sm '+(mv?'':'sec')} disabled=${!isLp} onClick=${()=>{setShot(n.shot);setMoving(mv?null:n.id)}}>${mv?'Gotowe':'✥ Przesuń pinezkę'}</button>`}
    ctl=${(!cm||mv||!isLp)&&!isClient&&html`<div class="ctl">${mv&&html`<p class="ok" style=${{margin:'0 0 8px'}}>Przeciągnij pinezkę albo kliknij nowe miejsce na zdjęciu.</p>`}${!cm&&!isClient&&html`<span class="meta">Kolor pinezki / status</span><div class="seg" style=${{marginTop:6}}>${SegBtns(s,k=>setStatus(p,n.id,k),!isLp)}</div>`}${!isLp&&html`<p class="meta">Zmiany wprowadzisz w najnowszej wersji (${Lp.n}).</p>`}</div>`}
@@ -79,10 +87,10 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
   return html`<div class="exp"><div class="grid"><div><${Stage} src=${Lp.images[n.shot]} sel=${n.id} hide=${hide&&!mv&&!ad} onHide=${()=>setHide(!hide)} cshow=${cshow} onCom=${()=>setCshow(!cshow)} info=${id=>info(p,id)} pins=${pins}
    onMove=${mv?(id,x,y)=>movePin(p,id,x,y):null} onAdd=${ad?(x,y)=>setAdding({...adding,x,y}):mv?(x,y)=>movePin(p,n.id,x,y):null}/><p class="meta">Ujęcie ${n.shot} · wersja ${Lp.n}</p></div>
    <div>${ad?AddPanel():ThreadFor(p,n,Lp.n,()=>{setTx(null);setMoving(null)},'← Zwiń')}</div></div></div>`};
- const Item=({p,n})=>{const s=st(n,lat(p).n),pn=lat(p).pins[n.id],key=p.id+'-'+n.id,ex=tx===key;return html`<div class="item" key=${key}><div class="card">
+ const Item=({p,n})=>{const s=st(n,lat(p).n),pn=lat(p).pins[n.id],key=p.id+'-'+n.id,ex=tx===key,u=rd.unread(p,n);return html`<div class="item" key=${key}><div class=${'card'+(u?' unread':'')}>
   ${isClient?html`<span class=${'dot '+(s==='open'?'open':s)} aria-hidden="true"></span>`:s!=='open'?html`<button class="undo" title="Cofnij do „Do zrobienia”" aria-label="Cofnij do „Do zrobienia”" onClick=${()=>setStatus(p,n.id,'open')}>↩</button>`:html`<input class="tick" type="checkbox" aria-label="Oznacz jako zrobione" checked=${false} onChange=${()=>setStatus(p,n.id,'done')}/>`}
   <button class="main" onClick=${()=>{setTx(ex?null:key);setMoving(null)}}><div class="thumb"><img src=${lat(p).images[n.shot]} alt=""/>${pn&&html`<i class=${s} style=${{left:pn.x+'%',top:pn.y+'%'}}></i>`}</div>
-   <div><b>${lbl(n)}</b> <span class="bd">${s==='open'?'Do poprawy':s==='done'?'Poprawiono w wersji '+n.addedIn:'Zamknięte'}</span><p>${n.thread[0].x}</p><span class="meta">${p.name} · Nr ${n.id} · Ujęcie ${n.shot} · Wersja ${n.from} · ${n.thread.filter(m=>m.t==='msg').length-1} odp.</span></div></button>
+   <div><b>${lbl(n)}</b>${u&&html` <span class="nw">Nowe</span>`} <span class="bd">${s==='open'?'Do poprawy':s==='done'?'Poprawiono w wersji '+n.addedIn:'Zamknięte'}</span><p>${n.thread[0].x}</p><span class="meta">${p.name} · Nr ${n.id} · Ujęcie ${n.shot} · Wersja ${n.from} · ${n.thread.filter(m=>m.t==='msg').length-1} odp.</span></div></button>
   <div class="side"><button class="ico" title="Otwórz w projekcie" aria-label="Otwórz w projekcie" onClick=${()=>openProj(p,n)}>↗</button></div></div>${ex&&Exp(p,n)}</div>`};
  const Todo=()=>{const Ls=lt==='todo'?todo:doneL;return html`<div><div class="bar"><h1>Lista uwag</h1><div class="seg">
   <button class=${lt==='todo'?'on':''} onClick=${()=>setLt('todo')}>Do zrobienia (${todoN})</button><button class=${lt==='done'?'on':''} onClick=${()=>setLt('done')}>Zrobione (${doneN})</button></div></div>
@@ -93,7 +101,7 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
   return html`<div><div class="bar"><h1>Projekty</h1><div class="acts"><div class="seg"><button class=${pt==='active'?'on':''} onClick=${()=>setPt('active')}>Aktywne (${act.length})</button><button class=${pt==='arch'?'on':''} onClick=${()=>setPt('arch')}>Zarchiwizowane (${arc.length})</button></div>
    ${!isClient&&html`<button class="btn" onClick=${()=>setNp(newNp())}>＋ Nowy projekt</button>`}</div></div>
   <div class="pgrid">${Ls.map(p=>html`<div class="pc" key=${p.id}><button class="pcm" onClick=${()=>openProj(p)}><div class="thumb"><img src=${lat(p).images[1]} alt=""/></div>
-   <div><b>${p.name}</b><p class="meta" style=${{margin:0}}>Wersja ${lat(p).n} · ${shotsOf(lat(p)).length} ${shotsOf(lat(p)).length===1?'ujęcie':'ujęcia'} · do zrobienia: ${p.notes.filter(n=>st(n,lat(p).n)==='open').length}${p.clientLock?' · uwagi klienta wyłączone':''}</p></div></button>
+   <div><b>${p.name}</b>${nU(p)>0&&html` <span class="nw">${nU(p)} ${nowe(nU(p))}</span>`}<p class="meta" style=${{margin:0}}>Wersja ${lat(p).n} · ${shotsOf(lat(p)).length} ${shotsOf(lat(p)).length===1?'ujęcie':'ujęcia'} · do zrobienia: ${p.notes.filter(n=>st(n,lat(p).n)==='open').length}${p.clientLock?' · uwagi klienta wyłączone':''}${accL(p)?(accL(p).n===lat(p).n?' · ✓ zaakceptowany przez klienta':' · zaakceptowana wersja '+accL(p).n):''}</p></div></button>
    ${p.archived&&html`<button class="btn sm sec" onClick=${()=>setProj(p.id,q=>({...q,archived:false}))}>Przywróć z archiwum</button>`}</div>`)}
    ${pt==='active'&&!isClient&&!projects.length&&html`<button class="pc newp" onClick=${seedDemo}><span>Dodaj przykładowe projekty<br/><small>Trzy projekty ze zdjęciami do wypróbowania panelu</small></span></button>`}
    ${pt==='active'&&!isClient&&html`<button class="pc newp" onClick=${()=>setNp(newNp())}><span>＋ Nowy projekt<br/><small>Dodaj nazwę i zdjęcia ujęć</small></span></button>`}</div>
@@ -121,8 +129,8 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
    html`<div class="panel"><div class="bar" style=${{marginBottom:10}}><b>Wątki w projekcie</b><button class=${'btn sm sec'+(flt.length?' act':'')} aria-expanded=${fo} onClick=${()=>setFo(!fo)}>Filtruj${flt.length?' ('+flt.length+')':''} ${fo?'▴':'▾'}</button></div>
     ${fo&&html`<div class="fopts">${FOPT.map(([k,l])=>html`<label class="chk" key=${k}><input type="checkbox" checked=${flt.includes(k)} onChange=${()=>setFlt(flt.includes(k)?flt.filter(x=>x!==k):[...flt,k])}/>${l} <span class="meta">${cnt(k)}</span></label>`)}${flt.length>0&&html`<button class="link" onClick=${()=>setFlt([])}>Wyczyść filtr</button>`}</div>`}
     ${!vis.length&&html`<p class="meta">Brak uwag. Kliknij „＋ Dodaj uwagę” albo „＋ Dodaj komentarz”, a potem zaznacz miejsce na zdjęciu.</p>`}${vis.length>0&&!list.length&&html`<p class="meta">Brak wpisów w tym filtrze.</p>`}
-    ${list.map(n=>{const s=st(n,ver);return html`<button class="row" key=${n.id} onClick=${()=>{setSel(n.id);setShot(n.shot)}}>
-    <span class=${'dot '+s}>${n.id}</span><span><b>${lbl(n)}</b><br/><span class="meta">Ujęcie ${n.shot} · ${s==='done'?'Poprawiono w wersji '+n.addedIn:s==='info'?'Komentarz stolarza':LBL[s]}</span></span></button>`})}</div>`}</div></div></div>`};
+    ${list.map(n=>{const s=st(n,ver),u=rd.unread(P,n);return html`<button class=${'row'+(u?' unread':'')} key=${n.id} onClick=${()=>{setSel(n.id);setShot(n.shot)}}>
+    <span class=${'dot '+s}>${n.id}</span><span><b>${lbl(n)}</b>${u&&html` <span class="nw">Nowe</span>`}<br/><span class="meta">Ujęcie ${n.shot} · ${s==='done'?'Poprawiono w wersji '+n.addedIn:s==='info'?'Komentarz stolarza':LBL[s]}</span></span></button>`})}</div>`}</div></div></div>`};
  const telOf=P=>P.client.phone?'tel:'+P.client.phone.replace(/[^+\d]/g,''):null;
  const acc=P&&clients.find(c=>(P.members||[]).includes(c.id));
  const setAcc=c=>setProj(P.id,p=>({...p,members:c?[c.id]:[],client:c?{...p.client,name:p.client.name||c.name||c.email,email:p.client.email||c.email}:p.client}));
@@ -146,7 +154,7 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
     <div class="acts"><button class="btn sm" disabled=${!!A.busy} onClick=${()=>invNew(A)}>${A.busy?'Tworzę konto…':'Utwórz konto i link'}</button><button class="btn sm sec" onClick=${()=>setAc(null)}>Anuluj</button></div></div>`
    :html`<button class="btn sm sec" style=${{marginTop:10}} onClick=${()=>setAc({pid:P.id,open:1,name:'',email:''})}>＋ Zaproś nowego klienta</button>`}
   ${A&&A.err&&html`<div class="err">${A.err}</div>`}</div>`};
- const ClientTab=()=>{const c=P.client,tel=telOf(P);return html`<div class="fgrid">${!isClient&&Account()}<div class="panel"><b>Dane klienta</b>
+ const ClientTab=()=>{const c=P.client,tel=telOf(P);return html`<div class="fgrid">${!isClient&&Account()}${AccList(P)}<div class="panel"><b>Dane klienta</b>
   <div class="acts" style=${{margin:'10px 0 14px'}}>${tel?html`<a class="btn" href=${tel} target="_top">📞 Zadzwoń ${c.phone}</a>`:html`<span class="btn dis">📞 Zadzwoń</span>`}
    ${c.email?html`<a class="btn sec" href=${'mailto:'+c.email} target="_top">✉ E-mail</a>`:html`<span class="btn sec dis">✉ E-mail</span>`}
    ${c.address?html`<a class="btn sec" href=${'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.address)} target="_blank" rel="noopener">📍 Mapa</a>`:html`<span class="btn sec dis">📍 Mapa</span>`}</div>
@@ -197,10 +205,15 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
    <div class="acts" style=${{margin:'12px 0'}}><input class="txt" style=${{flex:1,minWidth:200,marginTop:0}} placeholder="Dodaj zadanie…" value=${ti} onInput=${e=>setTi(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter')addT()}}/><button class="btn" disabled=${!ti.trim()} onClick=${addT}>Dodaj</button></div>
    ${!t.length&&html`<p class="meta">Brak zadań. Dodaj np. pomiary, zamówienie materiałów lub montaż.</p>`}
    ${t.map(x=>html`<div class="trow" key=${x.id}><input class="tick" type="checkbox" checked=${x.done} onChange=${()=>tg(x.id)} aria-label="Zrobione"/><span class=${x.done?'dn':''}>${x.text}</span><button class="ico" title="Usuń zadanie" aria-label="Usuń zadanie" onClick=${()=>setProj(P.id,p=>({...p,todos:p.todos.filter(y=>y.id!==x.id)}))}>✕</button></div>`)}</div></div>`};
+ // Akceptacja klienta: dowód, która wersja została zatwierdzona.
+ const AccBar=p=>{const a=accL(p),Lp=lat(p);if(!a)return'';return html`<div class=${'accb'+(a.n===Lp.n?'':' old')}><b>✓ Klient zaakceptował wersję ${a.n}</b> <span>${fmt(a.at)} · ${a.name?a.name+' ('+a.email+')':a.email}</span>
+  ${a.n!==Lp.n&&html`<span class="meta">Aktualna jest wersja ${Lp.n}: czeka na akceptację.</span>`}<button class="link" onClick=${()=>setPtab('client')}>Szczegóły</button></div>`};
+ const AccList=p=>(p.acc||[]).length>0&&html`<div class="panel"><b>Akceptacje projektu</b><p class="meta" style=${{margin:'6px 0 8px'}}>Wpisy zapisuje baza z datą serwera. Z aplikacji nie da się ich zmienić ani usunąć.</p>
+  ${p.acc.slice().reverse().map((a,i)=>html`<div class="accrow" key=${i}><b>Wersja ${a.n}</b> · ${fmt(a.at)} · ${a.name?a.name+' ('+a.email+')':a.email}<p>„${a.text}”</p></div>`)}</div>`;
  const Detail=()=>{const tel=telOf(P);return html`<div><div class="bar"><div><button class="link" onClick=${()=>{setPid(null);setAdding(null);setMoving(null)}}>← Projekty</button><br/>${isClient?html`<h1 style=${{margin:'4px 0 0'}}>${P.name}</h1>`:html`<${Edit} big=${1} key=${P.id} value=${P.name} onSave=${x=>setProj(P.id,p=>({...p,name:x}))}/>`}</div>
   ${tel&&!isClient&&html`<a class="btn" href=${tel} target="_top">📞 Zadzwoń do klienta</a>`}</div>
   ${P.archived&&html`<div class="panel acts" style=${{alignItems:'center'}}><b>Projekt jest zarchiwizowany.</b><button class="btn sm" onClick=${()=>setProj(P.id,p=>({...p,archived:false}))}>Przywróć z archiwum</button></div>`}
-  <div class="seg" style=${{marginBottom:18}}>${[['viz','Wizualizacje'],['client','Klient'],['insp','Inspiracje'+(P.insp&&(P.insp.photos.length+P.insp.links.length)?' ('+(P.insp.photos.length+P.insp.links.length)+')':'')],['work','Dla stolarza'],['todo','To-do'+((P.todos||[]).some(x=>!x.done)?' ('+P.todos.filter(x=>!x.done).length+')':'')]].filter(([k])=>!isClient||!['work','todo'].includes(k)).map(([k,l])=>html`<button key=${k} class=${ptab===k?'on':''} onClick=${()=>setPtab(k)}>${l}</button>`)}</div>
+  ${AccBar(P)}<div class="seg" style=${{marginBottom:18}}>${[['viz','Wizualizacje'+(nU(P)?' · '+nU(P)+' '+nowe(nU(P)):'')],['client','Klient'],['insp','Inspiracje'+(P.insp&&(P.insp.photos.length+P.insp.links.length)?' ('+(P.insp.photos.length+P.insp.links.length)+')':'')],['work','Dla stolarza'],['todo','To-do'+((P.todos||[]).some(x=>!x.done)?' ('+P.todos.filter(x=>!x.done).length+')':'')]].filter(([k])=>!isClient||!['work','todo'].includes(k)).map(([k,l])=>html`<button key=${k} class=${ptab===k?'on':''} onClick=${()=>setPtab(k)}>${l}</button>`)}</div>
   ${ptab==='viz'?Viz():ptab==='client'?ClientTab():ptab==='insp'?InspTab():ptab==='work'?WorkTab():TodoTab()}
   ${!P.archived&&!isClient&&html`<div class="acts" style=${{marginTop:20}}><button class="link" onClick=${()=>{setProj(P.id,p=>({...p,archived:true}));setPid(null);setAdding(null);setMoving(null)}}>Zarchiwizuj projekt</button></div>`}</div>`};
 
@@ -243,7 +256,7 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
 
  const target=P||(projects.length===1?projects[0]:null);
  return html`<div class="wrap"><header><span class="logo"><i class="lg">S</i>Panel stolarza</span>
-  <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty</button></nav>
+  <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty${totU?html` <span class="nw">${totU}</span>`:''}</button></nav>
   <div class="who">${SaveBadge(save,retry)}${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
   </header>
   ${tab==='todo'?Todo():P?Detail():List()}${d&&Modal()}${np&&NewProj()}${lb!=null&&P&&Lightbox()}${ib&&html`<${InviteBox} inv=${ib} onClose=${()=>setIb(null)}/>`}</div>`}
@@ -257,5 +270,5 @@ function App({user,role,onOut}){const S=useStore(user,role);
  if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">S</i>Panel stolarza</span><h1>Nie udało się wczytać projektów</h1>
   <p class="err">${S.loadErr}</p><button class="btn" onClick=${S.reload}>Spróbuj ponownie</button><button class="btn sec" style=${{marginTop:8}} onClick=${onOut}>Wyloguj</button></div></div>`;
  if(!S.projects)return html`<div class="login"><p class="meta">Wczytywanie projektów…</p></div>`;
- return role==='klient'?html`<${ClientPanel} user=${user} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} save=${S.save} retry=${S.retry}/>`
-  :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} onClient=${S.addClient} save=${S.save} retry=${S.retry}/>`}
+ return role==='klient'?html`<${ClientPanel} user=${user} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} rd=${S.rd} accept=${S.accept} save=${S.save} retry=${S.retry}/>`
+  :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} onClient=${S.addClient} rd=${S.rd} save=${S.save} retry=${S.retry}/>`}

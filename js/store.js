@@ -12,12 +12,18 @@ const iso=d=>d?new Date(d).toISOString():new Date().toISOString();
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 const r3=v=>Math.round(v*1000)/1000;
 
+const by0=(arr,k)=>{const m=new Map();arr.forEach(x=>{const a=m.get(x[k])||[];a.push(x);m.set(x[k],a)});return m};
+const accOf=a=>(a||[]).slice().sort((x,y)=>x.accepted_at<y.accepted_at?-1:1).map(x=>({n:x.version_n,at:x.accepted_at,email:x.user_email,name:x.user_name,uid:x.user_id,text:x.statement}));
+// Wiadomość od kogoś innego (nie ode mnie, nie zdarzenie). Nowe wiadomości z tej sesji nie mają autora: są moje.
+const fromOther=(m,me)=>m.t==='msg'&&!!m.u&&m.u!==me&&!!(m.x||'').trim();
+const lastOther=(n,me)=>n.thread.reduce((t,m)=>fromOther(m,me)?Math.max(t,+new Date(m.d)||0):t,0);
 function createStore(sb,{isClient}){
  const ids=new Map();            // klucz modelu → uuid wiersza (wersje, uwagi, wiadomości)
  const pathOf=new Map();         // projekt + adres zdjęcia w przeglądarce → ścieżka pliku w Storage
  const pk=(p,src)=>p.id+'|'+src;
  const saved=new Map();          // id projektu → ostatnio zapisany obiekt projektu
  let clients=[];                 // konta klientów (profile z rolą „klient”)
+ let reads=new Map();            // uuid uwagi → kiedy ten użytkownik ostatnio otworzył wątek
  const idOf=k=>{let v=ids.get(k);if(!v){v=uuid();ids.set(k,v)}return v};
  const vid=(p,n)=>idOf('v:'+p.id+':'+n),nid=(p,no)=>idOf('n:'+p.id+':'+no),mid=(p,no,i)=>idOf('m:'+p.id+':'+no+':'+i);
 
@@ -84,14 +90,16 @@ function createStore(sb,{isClient}){
  // ---------- wczytanie wszystkiego z bazy ------------------------------
  async function load(){
   // porcjami po 1000 wierszy (tyle Supabase oddaje najwyżej w jednym zapytaniu)
-  const q=async t=>{if(isClient&&(t==='project_work'||t==='todos'))return[];/* dane tylko dla stolarza */const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)return out}};
-  const[P,W,V,VI,N,PI,M,TD,I,PM,PR]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles'].map(q));
+  const OPT=['note_reads','project_acceptances'];// nowe tabele: gdy migracji jeszcze nie ma, panel działa bez nich
+  const q=async t=>{if(isClient&&(t==='project_work'||t==='todos'))return[];/* dane tylko dla stolarza */const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error){if(OPT.includes(t))return[];throw error}out.push(...(data||[]));if(!data||data.length<1000)return out}};
+  const[P,W,V,VI,N,PI,M,TD,I,PM,PR,RD,AC]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles','note_reads','project_acceptances'].map(q));
+  reads=new Map(RD.map(x=>[x.note_id,x.read_at]));const acBy=by0(AC,'project_id');
   // konta klientów do wyboru przy projekcie (stolarz widzi wszystkie, klient tylko siebie), najnowsze na górze
   clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at,joined:!!x.joined_at}));
   const paths=[...VI.map(x=>x.path),...I.filter(x=>x.path).map(x=>x.path)],urlOf=new Map();
   for(let i=0;i<paths.length;i+=100){const{data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),URL_TTL);if(error)throw error;
    (data||[]).forEach(x=>{if(x.signedUrl)urlOf.set(x.path,x.signedUrl)})}
-  const by=(arr,k)=>{const m=new Map();arr.forEach(x=>{const a=m.get(x[k])||[];a.push(x);m.set(x[k],a)});return m};
+  const by=by0;
   const pmBy=by(PM,'project_id'),vBy=by(V,'project_id'),viBy=by(VI,'version_id'),nBy=by(N,'project_id'),piBy=by(PI,'version_id'),mBy=by(M,'note_id'),tBy=by(TD,'project_id'),iBy=by(I,'project_id'),wOf=new Map(W.map(w=>[w.project_id,w]));
   const projects=P.sort((a,b)=>a.created_at<b.created_at?-1:1).map(r=>{const p={id:r.id};const w=wOf.get(r.id);
    const reg=path=>{const u=urlOf.get(path)||'';if(u)pathOf.set(pk(p,u),path);return u};
@@ -100,7 +108,7 @@ function createStore(sb,{isClient}){
     return{n:v.n,date:v.created_at,images,pins}});
    const notes=(nBy.get(r.id)||[]).sort((a,b)=>a.no-b.no).map(n=>{ids.set('n:'+r.id+':'+n.no,n.id);
     const thread=(mBy.get(n.id)||[]).sort((a,b)=>a.created_at<b.created_at?-1:a.created_at>b.created_at?1:0).map((m,i)=>{ids.set('m:'+r.id+':'+n.no+':'+i,m.id);
-     const o={t:m.type,a:m.author_name,d:m.created_at,x:m.body};if(m.tag)o.k=m.tag;return o});
+     const o={t:m.type,a:m.author_name,d:m.created_at,x:m.body};if(m.tag)o.k=m.tag;if(m.author_id)o.u=m.author_id;return o});
     if(!thread.length)thread.push({t:'msg',a:'',d:n.created_at,x:''});
     return{id:n.no,kind:n.kind,parent:n.parent_no,name:n.name,shot:n.shot,from:n.from_version,addedIn:n.added_in,closedIn:n.closed_in,filed:n.filed,thread}});
    const ins=(iBy.get(r.id)||[]).sort((a,b)=>a.created_at<b.created_at?-1:1);
@@ -110,20 +118,26 @@ function createStore(sb,{isClient}){
     todos:(tBy.get(r.id)||[]).sort((a,b)=>a.position-b.position).map(x=>({id:x.id,text:x.text,done:x.done})),
     insp:{photos:ins.filter(x=>x.type==='photo').map(x=>({id:x.id,src:reg(x.path),cap:x.caption,by:x.author_name,uid:x.author_id,d:x.created_at})),
           links:ins.filter(x=>x.type==='link').reverse().map(x=>({id:x.id,url:x.url,note:x.caption,by:x.author_name,uid:x.author_id,d:x.created_at}))},
-    members:(pmBy.get(r.id)||[]).map(x=>x.user_id),versions,notes});
+    members:(pmBy.get(r.id)||[]).map(x=>x.user_id),versions,notes,acc:accOf(acBy.get(r.id))});
    return p}).filter(p=>p.versions.length);
   projects.forEach(p=>saved.set(p.id,p));
   return projects}
 
- return{load,save,get clients(){return clients},subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
+ // Odczytanie wątku: zapis od razu, poza kolejką zmian projektu.
+ async function markRead(noteUuid,at,uid){const{error}=await sb.from('note_reads').upsert({note_id:noteUuid,user_id:uid,read_at:at},{onConflict:'note_id,user_id'});if(error)console.warn('note_reads',error.message)}
+ // Akceptacja wersji przez klienta: wpis tworzy baza (data, autor), potem odczyt akceptacji projektu.
+ async function accept(p,n,statement){const version_id=ids.get('v:'+p.id+':'+n);if(!version_id)throw new Error('Ta wersja nie jest jeszcze zapisana. Odśwież stronę.');
+  const{error}=await sb.from('project_acceptances').insert({project_id:p.id,version_id,statement});if(error)throw error;
+  const{data,error:e2}=await sb.from('project_acceptances').select('*').eq('project_id',p.id);if(e2)throw e2;return accOf(data)}
+ return{load,save,markRead,accept,noteId:(pid,no)=>ids.get('n:'+pid+':'+no),get reads(){return reads},get clients(){return clients},subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
 
 // Hook dla panelu: wczytuje projekty i zapisuje każdą zmianę.
 function useStore(user,role){
  const isClient=role==='klient';
  const store=React.useMemo(()=>sb&&user?createStore(sb,{isClient}):null,[user&&user.id,isClient]);
- const[projects,setProjects]=useState(null),[clients,setClients]=useState([]),[loadErr,setLoadErr]=useState(''),[save,setSave]=useState({status:'saved',error:null}),[tick,setTick]=useState(0);
+ const[projects,setProjects]=useState(null),[clients,setClients]=useState([]),[reads,setReads]=useState(()=>new Map()),[loadErr,setLoadErr]=useState(''),[save,setSave]=useState({status:'saved',error:null}),[tick,setTick]=useState(0);
  useEffect(()=>{if(!store)return;setProjects(null);setLoadErr('');let live=true;
-  store.load().then(ps=>{if(live){setClients(store.clients);setProjects(ps)}},e=>{if(live)setLoadErr(e&&e.message||String(e))});
+  store.load().then(ps=>{if(live){setClients(store.clients);setReads(store.reads);setProjects(ps)}},e=>{if(live)setLoadErr(e&&e.message||String(e))});
   const off=store.subscribe(setSave);return()=>{live=false;off()}},[store,tick]);
  const timer=useRef(null);
  useEffect(()=>{if(!store||!projects)return;clearTimeout(timer.current);setSave(x=>x.status==='error'||x.status==='saving'?x:{...x,status:'saving'});timer.current=setTimeout(()=>{timer.current=null;store.save(projects)},600);
@@ -131,4 +145,12 @@ function useStore(user,role){
  useEffect(()=>{const h=e=>{if(store&&(store.busy||timer.current)){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',h);return()=>window.removeEventListener('beforeunload',h)},[store]);
  // nowe lub zmienione konto klienta (po zaproszeniu) trafia na górę listy
  const addClient=c=>setClients(cs=>[c,...cs.filter(x=>x.id!==c.id)]);
- return{projects,setProjects,clients,addClient,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}
+ // Nieprzeczytane: wiadomość od drugiej strony nowsza niż ostatnie otwarcie wątku.
+ const me=user&&user.id,readAt=(p,n)=>{const id=store&&store.noteId(p.id,n.id);return id?reads.get(id):undefined};
+ const unread=(p,n)=>{const l=lastOther(n,me);if(!l)return false;const r=readAt(p,n);return !r||l>+new Date(r)};
+ const markRead=(p,n)=>{const id=store&&store.noteId(p.id,n.id),l=lastOther(n,me);if(!id||!l||!unread(p,n))return;
+  const at=new Date(Math.max(Date.now(),l+1)).toISOString();setReads(m=>new Map(m).set(id,at));store.markRead(id,at,me)};
+ const isNewFor=(since)=>m=>fromOther(m,me)&&(!since||+new Date(m.d)>+new Date(since));
+ const accept=async(p,n,text)=>{const acc=await store.accept(p,n,text);setProjects(ps=>ps.map(q=>q.id===p.id?{...q,acc}:q));return acc};
+ const rd={unread,markRead,readAt,isNewFor};
+ return{projects,setProjects,clients,addClient,rd,accept,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}

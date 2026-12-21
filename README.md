@@ -85,6 +85,24 @@ Wdrożenie ręczne (gdyby integracja jej nie wdrożyła), z folderu repozytorium
 npx supabase functions deploy invite-client --no-verify-jwt --project-ref ssgarqbxrtzqtydadutu
 ```
 
+## Nowe wiadomości i akceptacja projektu
+
+**Nowe (nieprzeczytane):** wiadomość od drugiej strony (stolarz ↔ klient), której jeszcze nie oglądałeś, ma niebieskie oznaczenie „Nowe”. Widać je:
+- na liście wątków,
+- na pinezce,
+- na karcie projektu,
+- na zakładce „Wizualizacje”,
+- w menu „Projekty”.
+
+Otwarcie wątku oznacza go jako przeczytany, a nowe wiadomości są w nim wyróżnione. Stan odczytu zapisuje się w bazie (`note_reads`) osobno dla każdej osoby, więc działa na każdym urządzeniu. Nowe wiadomości innych osób widać po odświeżeniu strony.
+
+**Akceptacja:** klient w swoim panelu klika „✓ Akceptuję projekt”, czyta oświadczenie, zaznacza potwierdzenie i akceptuje aktualną wersję.
+- Baza zapisuje w `project_acceptances` wersję, treść oświadczenia, konto klienta (e-mail, imię) i datę serwera.
+- Wpisu nie da się z aplikacji zmienić ani usunąć. Stolarz nie może akceptować za klienta.
+- Po akceptacji klient nie doda nowych uwag do tej wersji (pilnuje tego też baza), ale może odpowiadać w wątkach.
+- Stolarz widzi akceptację w projekcie i na karcie projektu, a treść oświadczenia w zakładce „Klient”.
+- Nowa wersja projektu wymaga nowej akceptacji.
+
 ## Baza danych i integracja z GitHubem
 
 Supabase jest połączony z tym repozytorium. Po scaleniu pull requesta do `main` integracja wykonuje nowe pliki z `supabase/migrations/`, których jeszcze nie ma w bazie (kolejność według daty w nazwie pliku).
