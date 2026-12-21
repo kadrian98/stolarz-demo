@@ -65,7 +65,7 @@ function ClientPanel({user,name,onOut,projects,setProjects,rd=RD0,accept,save,re
     <div class="addb">${canAdd&&!adding&&html`<button class="btn" onClick=${()=>{setSel(null);setAdding({text:'',shot:sh})}}>＋ Dodaj uwagę</button>`}</div></div>
    ${!isL&&html`<p class="meta">Oglądasz wersję ${vn}. Aktualna jest wersja ${L.n}${!locked&&!accL?' i tam możesz dodać nową uwagę':''}.</p>`}
    ${locked&&!accL&&html`<p class="cinfo">Stolarz wyłączył dodawanie nowych uwag w tym projekcie. Możesz dalej odpowiadać w istniejących wątkach.</p>`}</div>
-  <div>${adding?AddBox():cur?html`<${Thread} key=${P.id+'-'+cur.id} tid="cthread" backLabel="← Wszystkie uwagi" note=${cur} s=${st(cur,vn)} cname="Ty"
+  <div>${adding?AddBox():cur?html`<${Thread} key=${P.id+'-'+cur.id} tid="cthread" backLabel="← Wszystkie uwagi" note=${cur} s=${st(cur,vn)} cname="Ty" sub=${'Ujęcie '+cur.shot+' · wersja '+vn} ph="Napisz do stolarza…"
     mine=${m=>m.a!=='Stolarz'} isNew=${seen&&seen.k===P.id+':'+cur.id?rd.isNewFor(seen.at):()=>false} onBack=${()=>setSel(null)} onReply=${x=>reply(cur.id,x)}/>`:NoteList()}</div></div>`;
 
  const Insp=()=>html`<div><p class="meta" style=${{marginTop:0}}>Zdjęcia i linki, które pokazują, co Ci się podoba. Stolarz je widzi.</p>

@@ -22,19 +22,38 @@ function Stage({src,pins,sel,onPin,onMove,info,onAdd,hide,onHide,cshow,onCom}){
    onClick=${()=>onPin&&onPin(p.id)} onDown=${e=>{if(onMove&&p.drag){e.preventDefault();dr.current=p.id;setHov(null);e.currentTarget.setPointerCapture(e.pointerId)}}}/>`)}
  </div>`}
 
-function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,mine=m=>m.a==='Stolarz',isNew=()=>false}){
- const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),fn=rest.findIndex(m=>m.t==='msg'&&isNew(m)),who=m=>m.a==='Klient'?(cname||'Klient'):m.a,cm=note.kind==='comment';
- return html`<div class="panel" id=${tid}><button class="link" onClick=${onBack}>${backLabel}</button>
-  <div class="th-h"><span class=${'dot '+s}>${note.id}</span>${onRename?html`<${Edit} value=${lbl(note)} onSave=${onRename}/>`:html`<b>${lbl(note)}</b>`}${hdr}<span class="bd">${s==='done'?'Poprawiono w wersji '+note.addedIn:LBL[s]}</span></div>
+// Status uwagi jako etykieta z menu (stolarz zmienia, klient tylko widzi).
+const ST_OPTS=[['open','Do poprawy','Czeka na zmianę w projekcie'],['done','Poprawiono','Zmiana jest już w projekcie'],['closed','Zamknięte','Temat zakończony']];
+const chipTxt=(s,n)=>s==='done'?'Poprawiono'+(n&&n.addedIn?' w wersji '+n.addedIn:''):s==='closed'?'Zamknięte':s==='info'?'Komentarz':'Do poprawy';
+function StatusMenu({s,note,onPick,dis}){const[o,setO]=useState(false),ref=useRef(null);
+ useEffect(()=>{if(!o)return;const f=e=>{if(ref.current&&!ref.current.contains(e.target))setO(false)},k=e=>{if(e.key==='Escape')setO(false)};
+  document.addEventListener('pointerdown',f);document.addEventListener('keydown',k);return()=>{document.removeEventListener('pointerdown',f);document.removeEventListener('keydown',k)}},[o]);
+ const chip=html`<span class=${'tc-chip '+s}><i></i>${chipTxt(s,note)}${onPick&&!dis?' ▾':''}</span>`;
+ if(!onPick)return chip;
+ return html`<span class="tc-sm" ref=${ref}><button type="button" class="tc-smb" title="Zmień status uwagi" aria-haspopup="menu" aria-expanded=${o} disabled=${dis} onClick=${()=>setO(!o)}>${chip}</button>
+  ${o&&html`<div class="tc-sml" role="menu">${ST_OPTS.map(([k,l,h])=>html`<button type="button" key=${k} role="menuitemradio" aria-checked=${k===s} class=${k===s?'on':''} onClick=${()=>{setO(false);if(k!==s)onPick(k)}}>
+   <i class=${'tc-d '+k}></i><span><b>${l}</b><small>${h}</small></span>${k===s&&html`<em>✓</em>`}</button>`)}</div>`}</span>`}
+
+// Wątek uwagi jako czat: zgłoszenie to pierwszy dymek, odpowiedzi w dymkach (moje po prawej),
+// zdarzenia (nowa wersja, zmiana statusu) jako szare wpisy pośrodku, narzędzia nad polem pisania.
+function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,onStatus,statusDis,sub,ph='Napisz wiadomość…',mine=m=>m.a==='Stolarz',isNew=()=>false}){
+ const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),fn=rest.findIndex(m=>m.t==='msg'&&isNew(m)),who=m=>mine(m)?'Ty':m.a==='Klient'?(cname||'Klient'):m.a,cm=note.kind==='comment';
+ const send=()=>{const x=v.trim();if(!x)return;onReply(x);setV('')};
+ const bub=(m,cls,tag,k)=>html`<div class=${'msg tc-b'+(mine(m)?' me':'')+(isNew(m)?' new':'')+cls} key=${k}>${tag&&html`<span class="tc-tg">${tag}</span>`}<small>${who(m)} · ${fmt(m.d)}${isNew(m)&&html` <span class="nw">Nowe</span>`}</small><p>${m.x}</p></div>`;
+ return html`<div class="panel tc" id=${tid}>
+  <div class="tc-top"><button class="link" onClick=${onBack}>${backLabel}</button>${cm?html`<span class="tc-chip info"><i></i>Komentarz stolarza</span>`:html`<${StatusMenu} s=${s} note=${note} onPick=${onStatus} dis=${statusDis}/>`}</div>
+  <div class="tc-h"><span class=${'dot '+s}>${note.id}</span><div>${onRename?html`<${Edit} value=${lbl(note)} onSave=${onRename}/>`:html`<b>${lbl(note)}</b>`}${sub&&html`<small class="meta">${sub}</small>`}</div></div>
   ${ctl}
   ${parent&&html`<p class="meta" style=${{margin:'0 0 10px'}}>Dotyczy uwagi: ${openLink?html`<button class="link" style=${{padding:0,textDecoration:'underline'}} onClick=${()=>openLink(parent)}>${lbl(parent)}</button>`:lbl(parent)}</p>`}
   ${links&&links.length>0&&html`<div class="links"><div class="sh">Niebieskie komentarze przy tej uwadze</div>${links.map(c=>{const tx=c.thread[0].x.length>70?c.thread[0].x.slice(0,70)+'…':c.thread[0].x;return openLink?html`<button class="lk" key=${c.id} onClick=${()=>openLink(c)}><span class="dot info">${c.id}</span><span>${tx}</span></button>`:html`<div class="lk" key=${c.id}><span class="dot info">${c.id}</span><span>${tx}</span></div>`})}</div>`}
-  <div class="sh">Rozmowa</div>
-  <div class="msgs"><div class=${'clientbox'+(cm?' c':'')+(isNew(first)?' new':'')}><div class="sh">${cm?'Komentarz stolarza':'Zgłoszenie klienta'}${isNew(first)&&html` <span class="nw">Nowe</span>`}</div><small class="meta">${who(first)} · ${fmt(first.d)}</small><p>${first.x}</p></div>
-   ${rest.map((m,i)=>m.t==='ev'?html`<div class=${'ev'+(m.k==='c'?' c':'')} key=${i}>${m.x} · ${fmt(m.d)}</div>`:
-   html`${i===fn&&html`<div class="newsep" key=${'n'+i}><span>Nowe</span></div>`}<div class=${'msg'+(mine(m)?' me':'')+(isNew(m)?' new':'')} key=${i}><small>${who(m)} · ${fmt(m.d)}</small><p>${m.x}</p></div>`)}</div>
-  <textarea placeholder="Napisz odpowiedź…" value=${v} onInput=${e=>setV(e.target.value)}></textarea>
-  <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
+  <div class="tc-chat">${bub(first,' first'+(cm?' c':''),cm?'Komentarz stolarza':'Uwaga klienta','f')}
+   ${rest.map((m,i)=>m.t==='ev'?html`<div class=${'tc-ev'+(m.k==='c'?' c':'')} key=${i}>${m.x} · ${fmt(m.d)}</div>`:
+   html`${i===fn&&html`<div class="newsep" key=${'n'+i}><span>Nowe</span></div>`}${bub(m,'','',i)}`)}
+   ${!rest.some(m=>m.t==='msg')&&html`<p class="meta tc-none">Brak odpowiedzi. Napisz, jeśli masz pytanie.</p>`}</div>
+  ${(hdr||acts)&&html`<div class="tc-tools">${hdr}${acts}</div>`}
+  <div class="tc-comp"><textarea rows="1" placeholder=${ph} aria-label="Treść wiadomości" value=${v} onInput=${e=>{setV(e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,160)+'px'}}
+    onKeyDown=${e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}}></textarea>
+   <button type="button" class="tc-send" aria-label="Wyślij" title="Wyślij (Enter)" disabled=${!v.trim()} onClick=${send}>➤</button></div></div>`}
 
 
 // Awatar: inicjały z imienia i nazwiska (np. „Anna Kowalska” → „AK”).
