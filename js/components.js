@@ -37,15 +37,23 @@ function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,o
   <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
 
 
-// Wybór konta klienta (konta zakłada administrator w Supabase).
-// Na górze propozycja: najnowsze konto, które nie ma jeszcze żadnego projektu.
-function ClientPick({clients,used,value,onChange}){
- const[q,setQ]=useState(''),nm=c=>c.name||c.email,sug=clients.find(c=>!used.has(c.id));
- const f=q.trim().toLowerCase(),list=clients.filter(c=>c!==sug&&(!f||(c.name+' '+c.email).toLowerCase().includes(f)));
- const row=(c,tag)=>html`<button type="button" key=${c.id} class=${'cpick'+(value===c.id?' on':'')+(tag?' sug':'')} aria-pressed=${value===c.id} onClick=${()=>onChange(value===c.id?null:c)}>
-  <span class="cav">${nm(c).trim().charAt(0).toUpperCase()||'?'}</span><span class="cnm"><b>${nm(c)}</b>${c.name&&html`<small>${c.email}</small>`}</span>
-  ${tag&&html`<span class="ctag">${tag}</span>`}${!tag&&(used.has(c.id)||c.joined===false)&&html`<small class="meta">${[c.joined===false&&'zaproszony',used.has(c.id)&&'ma już projekt'].filter(Boolean).join(' · ')}</small>`}</button>`;
- if(!clients.length)return html`<p class="meta">Nie ma jeszcze kont klientów.</p>`;
- return html`<div class="cpicks">${sug&&(!f||(sug.name+' '+sug.email).toLowerCase().includes(f))&&row(sug,'Propozycja · nowy klient')}
-  ${clients.length>4&&html`<input class="txt" placeholder="Szukaj klienta po imieniu lub e-mailu" value=${q} onInput=${e=>setQ(e.target.value)}/>`}
-  <div class="cplist">${list.map(c=>row(c))}${f&&!list.length&&html`<p class="meta">Brak klienta „${q}”.</p>`}</div></div>`}
+// Klient z bazy: wyszukiwarka z podpowiedziami (imię, nazwisko lub e-mail).
+// Bez wpisanego tekstu pokazuje ostatnio dodanych klientów. Brak wyniku: propozycja dodania nowego klienta.
+const cNm=c=>c.name||c.email,cHit=(c,f)=>f.split(/\s+/).every(w=>(c.name+' '+c.email).toLowerCase().includes(w));
+function CRow({c,used,tag,on,onClick}){const m=[c.joined===false&&'zaproszony',used&&used.has(c.id)&&'ma już projekt'].filter(Boolean).join(' · ');
+ return html`<button type="button" class=${'cpick'+(on?' on':'')} onClick=${onClick}>
+  <span class="cav">${cNm(c).trim().charAt(0).toUpperCase()||'?'}</span><span class="cnm"><b>${cNm(c)}</b>${c.name&&html`<small>${c.email}</small>`}</span>
+  ${m&&html`<small class="meta">${m}</small>`}${tag&&html`<span class="ctag">${tag}</span>`}</button>`}
+function ClientSearch({clients,used,value,onChange,onNew,onClear,autoFocus}){
+ const[q,setQ]=useState(''),[edit,setEdit]=useState(false),f=q.trim().toLowerCase(),cur=value&&clients.find(c=>c.id===value);
+ const pick=c=>{setQ('');setEdit(false);onChange(c)};
+ if(cur&&!edit)return html`<div class="csel"><${CRow} c=${cur} used=${used} on=${1} onClick=${()=>setEdit(true)}/>
+  <div class="acts"><button type="button" class="btn sm sec" onClick=${()=>setEdit(true)}>Zmień klienta</button>${onClear&&html`<button type="button" class="link" onClick=${onClear}>Odłącz konto</button>`}</div></div>`;
+ if(!clients.length)return html`<p class="meta">W bazie nie ma jeszcze klientów.${onNew&&html` <button type="button" class="link" onClick=${()=>onNew('')}>Dodaj nowego klienta</button>`}</p>`;
+ const hits=f?clients.filter(c=>cHit(c,f)):clients.slice(0,6);
+ return html`<div class="csearch"><input class="txt" type="search" placeholder="Wpisz imię, nazwisko lub e-mail klienta" value=${q} autofocus=${autoFocus}
+   onInput=${e=>setQ(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter'&&f&&hits.length){e.preventDefault();pick(hits[0])}}}/>
+  <small class="meta">${f?(hits.length?'Pasujący klienci':''):'Ostatnio dodani klienci'}</small>
+  <div class="cplist">${hits.map(c=>html`<${CRow} key=${c.id} c=${c} used=${used} onClick=${()=>pick(c)}/>`)}</div>
+  ${f&&!hits.length&&html`<div class="cnone"><span>Nie ma klienta „${q.trim()}” w bazie.</span>${onNew&&html`<button type="button" class="btn sm" onClick=${()=>onNew(q.trim())}>＋ Dodaj jako nowego klienta</button>`}</div>`}
+  ${cur&&html`<button type="button" class="link" onClick=${()=>{setQ('');setEdit(false)}}>Anuluj zmianę</button>`}</div>`}

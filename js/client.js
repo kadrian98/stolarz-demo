@@ -17,7 +17,7 @@ function ClientPanel({user,onOut,projects,setProjects,rd=RD0,accept,save,retry})
  const openN=P&&sel!=null&&P.notes.find(n=>n.id===sel),openK=openN?P.id+':'+openN.id:'';
  useEffect(()=>{if(!openN)return;setSeen({k:openK,at:rd.readAt(P,openN)});rd.markRead(P,openN)},[openK]);
  const nU=p=>p.notes.filter(n=>n.kind!=='comment'&&rd.unread(p,n)).length;
- const header=html`<header><span class="logo"><i class="lg">S</i>Panel klienta</span>
+ const header=html`<header><span class="logo"><i class="lg">M</i>Panel klienta</span>
   <div class="who">${SaveBadge(save,retry)}<span class="meta" title=${user.email}>${user.email}</span><button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny motyw':'Przełącz na ciemny motyw'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button><button class="thm" onClick=${onOut}>Wyloguj</button></div></header>`;
  if(!P)return html`<div class="wrap">${header}<div class="panel cempty"><h1>Twój projekt jest w przygotowaniu</h1><p class="meta">Stolarz jeszcze nie dodał wizualizacji. Gdy to zrobi, zobaczysz ją tutaj.</p></div></div>`;
 

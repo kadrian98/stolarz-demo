@@ -68,14 +68,14 @@ function SetPassword({inv,onDone}){const[p1,setP1]=useState(''),[p2,setP2]=useSt
     if(error){setBusy(false);if(/fetch|network/i.test(error.message||'')){setErr('Brak połączenia z serwerem. Spróbuj ponownie.');return}setBad(true);return}setOk(true)}
    const{error}=await sb.auth.updateUser({password:p1});if(error){setErr(PW_ERR(error));setBusy(false);return}
    leave()}catch(x){setErr(PW_ERR(x));setBusy(false)}};
- if(bad)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">S</i>Panel klienta</span>
-  <h1>Link wygasł</h1><p class="meta">Ten link był już użyty albo minął czas jego ważności. Poproś stolarza o nowy link.</p>
+ if(bad)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">M</i>Panel klienta</span>
+  <h1>Link wygasł</h1><p class="meta">Ten link był już użyty albo minął czas jego ważności. Poproś o nowy link osobę, która Cię zaprosiła.</p>
   <p class="meta">Jeśli hasło jest już ustawione, możesz się po prostu zalogować.</p>
   <button class="btn" onClick=${leave}>Przejdź do logowania</button></div></div>`;
  return html`<div class="login"><form class="lbox" onSubmit=${go} noValidate>
-  <span class="logo"><i class="lg">S</i>Panel klienta</span>
+  <span class="logo"><i class="lg">M</i>Panel klienta</span>
   <h1>${reset?'Ustaw nowe hasło':'Witaj! Ustaw hasło'}</h1>
-  <p class="meta">${reset?'Wpisz nowe hasło do panelu klienta.':'Stolarz zaprosił Cię do panelu klienta. Ustaw hasło, którym będziesz się logować razem ze swoim adresem e-mail.'}</p>
+  <p class="meta">${reset?'Wpisz nowe hasło do panelu klienta.':'Zaproszono Cię do panelu klienta. Ustaw hasło, którym będziesz się logować razem ze swoim adresem e-mail.'}</p>
   <div class="fld"><label for="np1">Hasło (co najmniej 8 znaków)</label><input id="np1" class="txt" type="password" autocomplete="new-password" value=${p1} onInput=${e=>setP1(e.target.value)}/></div>
   <div class="fld"><label for="np2">Powtórz hasło</label><input id="np2" class="txt" type="password" autocomplete="new-password" value=${p2} onInput=${e=>setP2(e.target.value)}/></div>
   ${err&&html`<p class="err" role="alert">${err}</p>`}
