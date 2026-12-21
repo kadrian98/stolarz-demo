@@ -30,11 +30,11 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
  let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 
 // Okno po utworzeniu konta lub linku. inv: {name,email,project,url,existing,joined,reset}
-function InviteBox({inv,onClose}){const[done,setDone]=useState('');
+function InviteBox({inv,sig='',onClose}){const[done,setDone]=useState('');
  const who=inv.name||inv.email;
  const msg=inv.url&&(inv.reset
-  ?`Dzień dobry,\n\npod tym linkiem można ustawić nowe hasło do panelu klienta:\n${inv.url}\n\nLogowanie: ${siteUrl()} (e-mail: ${inv.email}).`
-  :`Dzień dobry,\n\nzapraszam do panelu klienta${inv.project?`, w którym jest projekt „${inv.project}”`:''}. Można w nim oglądać wizualizacje i zgłaszać uwagi.\n\nAby wejść, proszę otworzyć link i ustawić hasło:\n${inv.url}\n\nKolejne logowania: ${siteUrl()} (e-mail: ${inv.email} i ustawione hasło).`);
+  ?`Dzień dobry,\n\npod tym linkiem można ustawić nowe hasło do panelu klienta:\n${inv.url}\n\nLogowanie: ${siteUrl()} (e-mail: ${inv.email}).${sig?`\n\nPozdrawiam\n${sig}`:''}`
+  :`Dzień dobry,\n\nzapraszam do panelu klienta${sig?` firmy ${sig}`:''}${inv.project?`, w którym jest projekt „${inv.project}”`:''}. Można w nim oglądać wizualizacje i zgłaszać uwagi.\n\nAby wejść, proszę otworzyć link i ustawić hasło:\n${inv.url}\n\nKolejne logowania: ${siteUrl()} (e-mail: ${inv.email} i ustawione hasło).${sig?`\n\nPozdrawiam\n${sig}`:''}`);
  const cp=async(t,l)=>{setDone(await copyText(t)?l:'Nie udało się skopiować. Zaznacz link i skopiuj ręcznie.')};
  const subj=inv.reset?'Nowe hasło do panelu klienta':'Zaproszenie do panelu klienta';
  return html`<div class="ov"><div class="modal inv" role="dialog" aria-modal="true" aria-labelledby="invh">

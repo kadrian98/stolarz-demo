@@ -36,17 +36,17 @@ function StatusMenu({s,note,onPick,dis}){const[o,setO]=useState(false),ref=useRe
 
 // Wątek uwagi jako czat: zgłoszenie to pierwszy dymek, odpowiedzi w dymkach (moje po prawej),
 // zdarzenia (nowa wersja, zmiana statusu) jako szare wpisy pośrodku, narzędzia nad polem pisania.
-function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,onStatus,statusDis,sub,ph='Napisz wiadomość…',mine=m=>m.a==='Stolarz',isNew=()=>false}){
- const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),fn=rest.findIndex(m=>m.t==='msg'&&isNew(m)),who=m=>mine(m)?'Ty':m.a==='Klient'?(cname||'Klient'):m.a,cm=note.kind==='comment';
+function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,onStatus,statusDis,sub,sname='Stolarz',ctag='Komentarz stolarza',ph='Napisz wiadomość…',mine=m=>m.a==='Stolarz',isNew=()=>false}){
+ const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),fn=rest.findIndex(m=>m.t==='msg'&&isNew(m)),who=m=>mine(m)?'Ty':m.a==='Klient'?(cname||'Klient'):m.a==='Stolarz'?sname:m.a,cm=note.kind==='comment';
  const send=()=>{const x=v.trim();if(!x)return;onReply(x);setV('')};
  const bub=(m,cls,tag,k)=>html`<div class=${'msg tc-b'+(mine(m)?' me':'')+(isNew(m)?' new':'')+cls} key=${k}>${tag&&html`<span class="tc-tg">${tag}</span>`}<small>${who(m)} · ${fmt(m.d)}${isNew(m)&&html` <span class="nw">Nowe</span>`}</small><p>${m.x}</p></div>`;
  return html`<div class="panel tc" id=${tid}>
-  <div class="tc-top"><button class="link" onClick=${onBack}>${backLabel}</button>${cm?html`<span class="tc-chip info"><i></i>Komentarz stolarza</span>`:html`<${StatusMenu} s=${s} note=${note} onPick=${onStatus} dis=${statusDis}/>`}</div>
+  <div class="tc-top"><button class="link" onClick=${onBack}>${backLabel}</button>${cm?html`<span class="tc-chip info"><i></i>${ctag}</span>`:html`<${StatusMenu} s=${s} note=${note} onPick=${onStatus} dis=${statusDis}/>`}</div>
   <div class="tc-h"><span class=${'dot '+s}>${note.id}</span><div>${onRename?html`<${Edit} value=${lbl(note)} onSave=${onRename}/>`:html`<b>${lbl(note)}</b>`}${sub&&html`<small class="meta">${sub}</small>`}</div></div>
   ${ctl}
   ${parent&&html`<p class="meta" style=${{margin:'0 0 10px'}}>Dotyczy uwagi: ${openLink?html`<button class="link" style=${{padding:0,textDecoration:'underline'}} onClick=${()=>openLink(parent)}>${lbl(parent)}</button>`:lbl(parent)}</p>`}
   ${links&&links.length>0&&html`<div class="links"><div class="sh">Niebieskie komentarze przy tej uwadze</div>${links.map(c=>{const tx=c.thread[0].x.length>70?c.thread[0].x.slice(0,70)+'…':c.thread[0].x;return openLink?html`<button class="lk" key=${c.id} onClick=${()=>openLink(c)}><span class="dot info">${c.id}</span><span>${tx}</span></button>`:html`<div class="lk" key=${c.id}><span class="dot info">${c.id}</span><span>${tx}</span></div>`})}</div>`}
-  <div class="tc-chat">${bub(first,' first'+(cm?' c':''),cm?'Komentarz stolarza':'Uwaga klienta','f')}
+  <div class="tc-chat">${bub(first,' first'+(cm?' c':''),cm?ctag:'Uwaga klienta','f')}
    ${rest.map((m,i)=>m.t==='ev'?html`<div class=${'tc-ev'+(m.k==='c'?' c':'')} key=${i}>${m.x} · ${fmt(m.d)}</div>`:
    html`${i===fn&&html`<div class="newsep" key=${'n'+i}><span>Nowe</span></div>`}${bub(m,'','',i)}`)}
    ${!rest.some(m=>m.t==='msg')&&html`<p class="meta tc-none">Brak odpowiedzi. Napisz, jeśli masz pytanie.</p>`}</div>

@@ -89,6 +89,17 @@ Wdrożenie ręczne (gdyby integracja jej nie wdrożyła), z folderu repozytorium
 npx supabase functions deploy invite-client --no-verify-jwt --project-ref ssgarqbxrtzqtydadutu
 ```
 
+## Dane firmy i „wykonawca”
+
+Stolarz klika w nagłówku „⚙ Dane firmy” i uzupełnia:
+- **nazwę widoczną dla klientów** (np. „Meble Kowalski”) i **logo** (zmniejszane w przeglądarce do 256 px i zapisywane w bazie);
+- **telefon i e-mail kontaktowy**: klient widzi je w stopce swojego panelu;
+- **dane formalne** (pełna nazwa firmy, NIP, adres): trafiają do regulaminu i polityki prywatności.
+
+Klient w swoim panelu widzi logo i nazwę firmy zamiast „Panel klienta”, a w tekstach zamiast słowa „stolarz” jest „wykonawca”. Wiadomość z zaproszeniem kończy się podpisem z nazwą firmy. Ekran logowania zostaje neutralny („Meble na wymiar”).
+
+Dane są w tabeli `company_settings` (jeden wiersz). Czytają je wszyscy zalogowani, zmienia tylko stolarz.
+
 ## Wątek uwagi (czat)
 
 Po kliknięciu pinezki otwiera się wątek w formie czatu:
