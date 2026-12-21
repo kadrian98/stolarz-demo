@@ -4,8 +4,8 @@ function Edit({value,onSave,big}){
  return e?html`<span class="ed"><input value=${v} autofocus onInput=${x=>setV(x.target.value)} onKeyDown=${k=>{if(k.key==='Enter')save();if(k.key==='Escape')setE(false)}}/><button class="btn sm" onClick=${save}>Zapisz</button><button class="btn sm sec" onClick=${()=>setE(false)}>Anuluj</button></span>`:
  html`<span class="ed"><b class=${big?'big':''}>${value}</b><button class="ico" title="Zmień nazwę" aria-label="Zmień nazwę" onClick=${()=>{setV(value);setE(true)}}>✎</button></span>`}
 
-function Pin({n,status,x,y,active,onClick,onDown,drag,onEnter,onLeave}){
- return html`<button class=${'pin '+status+(active?' active':'')+(drag?' drag':'')} style=${{left:x+'%',top:y+'%'}} onClick=${onClick} onPointerDown=${onDown} onPointerEnter=${onEnter} onPointerLeave=${onLeave} aria-label=${'Uwaga '+n+': '+LBL[status]}><i><b>${n}${status==='done'?'✓':''}</b></i></button>`}
+function Pin({n,status,x,y,active,onClick,onDown,drag,onEnter,onLeave,unread}){
+ return html`<button class=${'pin '+status+(active?' active':'')+(drag?' drag':'')+(unread?' unread':'')} style=${{left:x+'%',top:y+'%'}} onClick=${onClick} onPointerDown=${onDown} onPointerEnter=${onEnter} onPointerLeave=${onLeave} aria-label=${'Uwaga '+n+': '+LBL[status]+(unread?', nowa wiadomość':'')}><i><b>${n}${status==='done'?'✓':''}</b></i></button>`}
 
 function Stage({src,pins,sel,onPin,onMove,info,onAdd,hide,onHide,cshow,onCom}){
  const ref=useRef(),dr=useRef(null),[hov,setHov]=useState(null),vis=pins.filter(p=>!hide||p.id<0);
@@ -17,22 +17,22 @@ function Stage({src,pins,sel,onPin,onMove,info,onAdd,hide,onHide,cshow,onCom}){
   <div class="vtools">${onCom&&html`<button class=${'vis'+(cshow?' on':'')} title=${cshow?'Komentarze zawsze widoczne (kliknij, aby pokazywać po najechaniu)':'Komentarze tylko po najechaniu (kliknij, aby pokazywać zawsze)'} aria-label="Komentarze zawsze widoczne" aria-pressed=${!!cshow} onClick=${onCom}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke=${cshow?'#2f6fdb':'#2b2d31'} strokeWidth="1.8" strokeLinejoin="round"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg></button>`}
    ${onHide&&html`<button class="vis" title=${hide?'Pokaż znaczniki':'Ukryj znaczniki'} aria-label=${hide?'Pokaż znaczniki':'Ukryj znaczniki'} aria-pressed=${!hide} onClick=${onHide}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2b2d31" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>${hide&&html`<path d="M4 4l16 16"/>`}</svg></button>`}</div>
   ${bub}
-  ${vis.map(p=>html`<${Pin} key=${p.id} n=${p.lab||p.id} status=${p.status} x=${p.x} y=${p.y} active=${sel===p.id} drag=${!!onMove&&p.drag}
+  ${vis.map(p=>html`<${Pin} key=${p.id} n=${p.lab||p.id} status=${p.status} x=${p.x} y=${p.y} active=${sel===p.id} drag=${!!onMove&&p.drag} unread=${!!p.unread}
    onEnter=${()=>setHov(p.id)} onLeave=${()=>setHov(null)}
    onClick=${()=>onPin&&onPin(p.id)} onDown=${e=>{if(onMove&&p.drag){e.preventDefault();dr.current=p.id;setHov(null);e.currentTarget.setPointerCapture(e.pointerId)}}}/>`)}
  </div>`}
 
-function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,mine=m=>m.a==='Stolarz'}){
- const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),who=m=>m.a==='Klient'?(cname||'Klient'):m.a,cm=note.kind==='comment';
+function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,mine=m=>m.a==='Stolarz',isNew=()=>false}){
+ const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),fn=rest.findIndex(m=>m.t==='msg'&&isNew(m)),who=m=>m.a==='Klient'?(cname||'Klient'):m.a,cm=note.kind==='comment';
  return html`<div class="panel" id=${tid}><button class="link" onClick=${onBack}>${backLabel}</button>
   <div class="th-h"><span class=${'dot '+s}>${note.id}</span>${onRename?html`<${Edit} value=${lbl(note)} onSave=${onRename}/>`:html`<b>${lbl(note)}</b>`}${hdr}<span class="bd">${s==='done'?'Poprawiono w wersji '+note.addedIn:LBL[s]}</span></div>
   ${ctl}
   ${parent&&html`<p class="meta" style=${{margin:'0 0 10px'}}>Dotyczy uwagi: ${openLink?html`<button class="link" style=${{padding:0,textDecoration:'underline'}} onClick=${()=>openLink(parent)}>${lbl(parent)}</button>`:lbl(parent)}</p>`}
   ${links&&links.length>0&&html`<div class="links"><div class="sh">Niebieskie komentarze przy tej uwadze</div>${links.map(c=>{const tx=c.thread[0].x.length>70?c.thread[0].x.slice(0,70)+'…':c.thread[0].x;return openLink?html`<button class="lk" key=${c.id} onClick=${()=>openLink(c)}><span class="dot info">${c.id}</span><span>${tx}</span></button>`:html`<div class="lk" key=${c.id}><span class="dot info">${c.id}</span><span>${tx}</span></div>`})}</div>`}
   <div class="sh">Rozmowa</div>
-  <div class="msgs"><div class=${'clientbox'+(cm?' c':'')}><div class="sh">${cm?'Komentarz stolarza':'Zgłoszenie klienta'}</div><small class="meta">${who(first)} · ${fmt(first.d)}</small><p>${first.x}</p></div>
+  <div class="msgs"><div class=${'clientbox'+(cm?' c':'')+(isNew(first)?' new':'')}><div class="sh">${cm?'Komentarz stolarza':'Zgłoszenie klienta'}${isNew(first)&&html` <span class="nw">Nowe</span>`}</div><small class="meta">${who(first)} · ${fmt(first.d)}</small><p>${first.x}</p></div>
    ${rest.map((m,i)=>m.t==='ev'?html`<div class=${'ev'+(m.k==='c'?' c':'')} key=${i}>${m.x} · ${fmt(m.d)}</div>`:
-   html`<div class=${'msg'+(mine(m)?' me':'')} key=${i}><small>${who(m)} · ${fmt(m.d)}</small><p>${m.x}</p></div>`)}</div>
+   html`${i===fn&&html`<div class="newsep" key=${'n'+i}><span>Nowe</span></div>`}<div class=${'msg'+(mine(m)?' me':'')+(isNew(m)?' new':'')} key=${i}><small>${who(m)} · ${fmt(m.d)}</small><p>${m.x}</p></div>`)}</div>
   <textarea placeholder="Napisz odpowiedź…" value=${v} onInput=${e=>setV(e.target.value)}></textarea>
   <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
 
