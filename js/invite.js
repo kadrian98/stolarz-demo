@@ -57,16 +57,19 @@ const PW_ERR=e=>{const m=(e&&e.message)||'';return /should be different|same/i.t
  :/fetch|network/i.test(m)?'Brak połączenia z serwerem. Spróbuj ponownie.':'Nie udało się zapisać hasła. Spróbuj ponownie.'};
 
 // Ekran z linku zaproszenia: klient ustawia hasło i od razu wchodzi do panelu.
-function SetPassword({inv,onDone}){const[p1,setP1]=useState(''),[p2,setP2]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[ok,setOk]=useState(false),[bad,setBad]=useState(false);
+function SetPassword({inv,onDone}){const[p1,setP1]=useState(''),[p2,setP2]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[ok,setOk]=useState(false),[bad,setBad]=useState(false),[agree,setAgree]=useState(false);
  const reset=inv.type==='recovery';
  const leave=()=>{history.replaceState(null,'',location.pathname+location.search);onDone()};
  const go=async e=>{e.preventDefault();setErr('');
   if(p1.length<8){setErr('Hasło musi mieć co najmniej 8 znaków.');return}
   if(p1!==p2){setErr('Hasła się różnią. Wpisz to samo hasło dwa razy.');return}
+  if(!reset&&!agree){setErr('Zaakceptuj regulamin, aby założyć konto.');return}
   setBusy(true);
   try{if(!ok){const{error}=await sb.auth.verifyOtp({token_hash:inv.token,type:inv.type});
     if(error){setBusy(false);if(/fetch|network/i.test(error.message||'')){setErr('Brak połączenia z serwerem. Spróbuj ponownie.');return}setBad(true);return}setOk(true)}
    const{error}=await sb.auth.updateUser({password:p1});if(error){setErr(PW_ERR(error));setBusy(false);return}
+   // akceptacja regulaminu; gdy się nie zapisze, panel poprosi o nią po zalogowaniu
+   if(!reset)await saveConsents().catch(x=>console.warn('legal_consents',x&&x.message));
    leave()}catch(x){setErr(PW_ERR(x));setBusy(false)}};
  if(bad)return html`<div class="login"><div class="lbox"><span class="logo">Meble na wymiar</span>
   <h1>Link wygasł</h1><p class="meta">Ten link był już użyty albo minął czas jego ważności. Poproś o nowy link osobę, która Cię zaprosiła.</p>
@@ -78,6 +81,8 @@ function SetPassword({inv,onDone}){const[p1,setP1]=useState(''),[p2,setP2]=useSt
   <p class="meta">${reset?'Wpisz nowe hasło do panelu klienta.':'Zaproszono Cię do panelu klienta. Ustaw hasło, którym będziesz się logować razem ze swoim adresem e-mail.'}</p>
   <div class="fld"><label for="np1">Hasło (co najmniej 8 znaków)</label><input id="np1" class="txt" type="password" autocomplete="new-password" value=${p1} onInput=${e=>setP1(e.target.value)}/></div>
   <div class="fld"><label for="np2">Powtórz hasło</label><input id="np2" class="txt" type="password" autocomplete="new-password" value=${p2} onInput=${e=>setP2(e.target.value)}/></div>
+  ${!reset&&html`<${ConsentChk} v=${agree} on=${x=>{setAgree(x);setErr('')}} dis=${busy}/>`}
   ${err&&html`<p class="err" role="alert">${err}</p>`}
   <button class="btn" type="submit" disabled=${busy||!sb}>${busy?'Zapisywanie…':'Ustaw hasło i wejdź'}</button>
+  <p class="meta lfoot"><${LegalLinks}/></p>
  </form></div>`}

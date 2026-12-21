@@ -12,15 +12,22 @@ function Login(){const[em,setEm]=useState(''),[pw,setPw]=useState(''),[busy,setB
   ${err&&html`<p class="err" role="alert">${err}</p>`}
   <button class="btn" type="submit" disabled=${busy||!sb}>${busy?'Logowanie…':'Zaloguj się'}</button>
   <p class="meta">Nie masz konta? Dostęp dostaniesz w zaproszeniu od wykonawcy.</p>
+  <p class="meta lfoot"><${LegalLinks}/></p>
  </form></div>`}
-function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(undefined),[name,setName]=useState(''),[inv,setInv]=useState(()=>sb&&readInvite()),uid=ses&&ses.user.id;
+function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(undefined),[name,setName]=useState(''),[inv,setInv]=useState(()=>sb&&readInvite()),[doc,setDoc]=useState(readDoc),[cons,setCons]=useState(undefined),uid=ses&&ses.user.id;
+ // Regulamin i polityka prywatności pod #regulamin i #prywatnosc, także bez logowania.
+ useEffect(()=>{const h=()=>setDoc(readDoc());window.addEventListener('hashchange',h);return()=>window.removeEventListener('hashchange',h)},[]);
+ // Klient musi zaakceptować aktualną wersję dokumentów (LEGAL_V), zanim wejdzie do panelu.
+ useEffect(()=>{setCons(undefined);if(!uid||role===undefined)return;if(role!=='klient'){setCons(true);return}let live=true;hasConsents(uid).then(v=>{if(live)setCons(v!==false)});return()=>{live=false}},[uid,role]);
  // Rola z tabeli profiles (stolarz / klient). Gdy nie da się jej odczytać, panel działa jak dla stolarza.
  useEffect(()=>{setRole(undefined);if(!uid)return;sb.from('profiles').select('role,full_name').eq('id',uid).maybeSingle().then(({data})=>{setName(data&&data.full_name||'');setRole(data&&data.role||null)},()=>setRole(null))},[uid]);
  useEffect(()=>{if(!sb)return;sb.auth.getSession().then(({data})=>setSes(data.session||null)).catch(()=>setSes(null));
   const{data}=sb.auth.onAuthStateChange((_e,s)=>setSes(s||null));return()=>data.subscription.unsubscribe()},[]);
+ if(doc)return html`<${LegalPage} kind=${doc} key=${doc}/>`;
  // Link z zaproszenia: najpierw ustawienie hasła, potem zwykły panel.
  if(inv)return html`<${SetPassword} inv=${inv} onDone=${()=>setInv(null)}/>`;
  if(ses===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
  if(!ses)return html`<${Login}/>`;
- if(role===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
+ if(role===undefined||cons===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
+ if(!cons)return html`<${ConsentScreen} onDone=${()=>setCons(true)} onOut=${()=>sb.auth.signOut()}/>`;
  return html`<${App} user=${ses.user} name=${name} role=${role} onOut=${()=>sb.auth.signOut()}/>`}

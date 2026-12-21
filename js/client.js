@@ -19,7 +19,7 @@ function ClientPanel({user,name,company=null,onOut,projects,setProjects,rd=RD0,a
  const nU=p=>p.notes.filter(n=>n.kind!=='comment'&&rd.unread(p,n)).length;
  const cn=coName(company),wyk=cn||'Wykonawca',co=company||{};
  // kontakt z wykonawcą na dole panelu (gdy uzupełnił dane firmy)
- const foot=(co.phone||co.email)&&html`<footer class="cfoot"><span>Kontakt${cn?' · '+cn:' z wykonawcą'}</span>${co.phone&&html`<a href=${'tel:'+co.phone.replace(/[^\d+]/g,'')}>📞 ${co.phone}</a>`}${co.email&&html`<a href=${'mailto:'+co.email}>✉ ${co.email}</a>`}</footer>`;
+ const foot=html`<footer class="cfoot">${(co.phone||co.email)&&html`<span>Kontakt${cn?' · '+cn:' z wykonawcą'}</span>`}${co.phone&&html`<a href=${'tel:'+co.phone.replace(/[^\d+]/g,'')}>📞 ${co.phone}</a>`}${co.email&&html`<a href=${'mailto:'+co.email}>✉ ${co.email}</a>`}<${LegalLinks}/></footer>`;
  const header=html`<header><span class="logo cbrand">${co.logo&&html`<img class="clogo" src=${co.logo} alt=""/>`}<span><b>${cn||'Panel klienta'}</b>${cn&&html`<small>Panel klienta</small>`}</span></span>
   <div class="who">${SaveBadge(save,retry)}<${Av} name=${name} title=${user.email}/><span class="meta" title=${user.email}>${user.email}</span><button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny motyw':'Przełącz na ciemny motyw'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button><button class="thm" onClick=${onOut}>Wyloguj</button></div></header>`;
  if(!P)return html`<div class="wrap">${header}<div class="panel cempty"><h1>Twój projekt jest w przygotowaniu</h1><p class="meta">Wykonawca jeszcze nie dodał wizualizacji. Gdy to zrobi, zobaczysz ją tutaj.</p></div>${foot}</div>`;

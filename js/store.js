@@ -91,13 +91,13 @@ function createStore(sb,{isClient}){
  // ---------- wczytanie wszystkiego z bazy ------------------------------
  async function load(){
   // porcjami po 1000 wierszy (tyle Supabase oddaje najwyżej w jednym zapytaniu)
-  const OPT=['note_reads','project_acceptances'];// nowe tabele: gdy migracji jeszcze nie ma, panel działa bez nich
+  const OPT=['note_reads','project_acceptances','legal_consents'];// nowe tabele: gdy migracji jeszcze nie ma, panel działa bez nich
   const q=async t=>{if(isClient&&(t==='project_work'||t==='todos'))return[];/* dane tylko dla stolarza */const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error){if(OPT.includes(t))return[];throw error}out.push(...(data||[]));if(!data||data.length<1000)return out}};
-  const[P,W,V,VI,N,PI,M,TD,I,PM,PR,RD,AC]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles','note_reads','project_acceptances'].map(q));
+  const[P,W,V,VI,N,PI,M,TD,I,PM,PR,RD,AC,LC]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles','note_reads','project_acceptances','legal_consents'].map(q));
   {const{data:co}=await sb.from('company_settings').select('*').maybeSingle();company=co||null}
   reads=new Map(RD.map(x=>[x.note_id,x.read_at]));const acBy=by0(AC,'project_id');
   // konta klientów do wyboru przy projekcie (stolarz widzi wszystkie, klient tylko siebie), najnowsze na górze
-  clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at,joined:!!x.joined_at}));
+  clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at,joined:!!x.joined_at,legal:LC.filter(c=>c.user_id===x.id&&c.doc==='regulamin').sort((a,b)=>a.accepted_at<b.accepted_at?1:-1)[0]||null}));
   const paths=[...VI.map(x=>x.path),...I.filter(x=>x.path).map(x=>x.path)],urlOf=new Map();
   for(let i=0;i<paths.length;i+=100){const{data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),URL_TTL);if(error)throw error;
    (data||[]).forEach(x=>{if(x.signedUrl)urlOf.set(x.path,x.signedUrl)})}
