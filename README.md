@@ -18,11 +18,13 @@ js/demo-data.js       przykładowe projekty (przycisk „Dodaj przykładowe proj
 js/pin-match.js       automatyczne dopasowanie pinezek do nowego zdjęcia
 js/components.js      komponenty: edycja nazwy, pinezka, zdjęcie z pinezkami, wątek, wybór klienta
 js/store.js           zapis i odczyt danych w Supabase (baza + zdjęcia w Storage)
+js/invite.js          zaproszenia klientów: link dla stolarza, ekran ustawiania hasła
 js/app.js             panel stolarza: lista uwag, projekty, wersje, okna
 js/client.js          panel klienta: jego projekty, uwagi z pinezkami, odpowiedzi, inspiracje
 js/auth.js            logowanie, sesja i rola użytkownika
 js/main.js            start aplikacji
 supabase/migrations/  baza danych (tabele, reguły dostępu), pliki RRRRMMDDGGMMSS_nazwa.sql
+supabase/functions/   funkcja invite-client (zakładanie kont klientów)
 supabase/config.toml  konfiguracja dla integracji Supabase z GitHubem
 ```
 
@@ -52,24 +54,36 @@ Zmiany innych osób widać po odświeżeniu strony.
 
 ## Konta klientów
 
-Konta zakłada administrator w Supabase, strona nie ma rejestracji.
+Konta klientów zakłada stolarz w panelu, bez wchodzenia do Supabase. Strona nie ma rejestracji.
 
-1. Supabase → Authentication → Users → „Add user” → „Create new user”: e-mail i hasło, zaznacz „Auto Confirm User”.
-2. Nowe konto dostaje automatycznie rolę `klient` (tabela `profiles`, razem z adresem e-mail).
-3. Opcjonalnie wpisz imię i nazwisko, żeby stolarz widział je na liście zamiast samego e-maila (SQL Editor):
+1. „＋ Nowy projekt” → „Klient” → „＋ Nowy klient”: imię i nazwisko oraz e-mail klienta.
+2. Po kliknięciu „Utwórz projekt” powstaje konto z rolą `klient`, przypisane do projektu, i okno z **linkiem zaproszenia**.
+3. Stolarz wysyła link klientowi sam: „Kopiuj link”, „Kopiuj wiadomość”, „Napisz e-mail” albo „Udostępnij…” (na telefonie, np. do WhatsAppa). Strona nie wysyła maili.
+4. Klient otwiera link, ustawia hasło i od razu widzi swój panel. Później loguje się e-mailem i hasłem.
 
-   ```sql
-   update public.profiles set full_name = 'Jan Kowalski' where email = 'jan@example.com';
-   ```
+Inne przypadki:
 
-Stolarz przypisuje klienta do projektu:
+- **Istniejące konto**: przy „Wybierz konto” stolarz wybiera klienta z listy. Na górze jest propozycja: ostatnio dodane konto bez projektu. Jeśli w „Nowy klient” poda e-mail, który ma już aktywne konto, projekt zostanie przypisany do tego konta bez linku.
+- **Klient bez konta**: „Nowy klient” bez e-maila. Projekt ma tylko dane klienta, zaprosić można później.
+- **Zakładka „Klient” → „Konto klienta”**: zmiana konta, „＋ Zaproś nowego klienta”, „Nowy link zaproszenia” (gdy klient nie ustawił jeszcze hasła) albo „Link do ustawienia nowego hasła” (gdy zapomniał hasła).
 
-- przy tworzeniu projektu („＋ Nowy projekt” → pole „Klient”). Na górze listy jest propozycja: ostatnio dodane konto, które nie ma jeszcze projektu;
-- w istniejącym projekcie w zakładce „Klient” → „Konto klienta”.
+Link działa jeden raz. Wygasa po czasie ustawionym w Supabase: Authentication → Sign In / Providers → Email → „Email OTP Expiration” (w sekundach, najwięcej 86400, czyli doba). Zaproszenie zużywa się dopiero po kliknięciu „Ustaw hasło i wejdź”, więc podgląd linku w komunikatorze go nie spali. Nowy link unieważnia poprzedni.
 
 Klient po zalogowaniu widzi „Panel klienta” (`js/client.js`): tylko swoje projekty, uwagi stolarzowi z pinezką na zdjęciu, odpowiedzi w wątkach, starsze wersje i inspiracje. Nie widzi wewnętrznych komentarzy, zadań ani danych dla stolarza.
 
-Konto stolarza: w tabeli `profiles` ustaw `role = 'stolarz'`.
+Konto stolarza: w tabeli `profiles` ustaw `role = 'stolarz'`. Konto można też założyć ręcznie: Supabase → Authentication → Users → „Add user” (dostaje rolę `klient`).
+
+### Funkcja zaproszeń (Supabase Edge Function)
+
+Konto zakłada funkcja `supabase/functions/invite-client`. Tylko ona ma klucz administratora Supabase: Supabase podaje go funkcji sam, nie ma go w kodzie strony ani w repozytorium. Funkcja sprawdza, czy wywołuje ją zalogowany stolarz.
+
+Integracja z GitHubem wdraża ją po scaleniu do `main`, bo jest wpisana w `supabase/config.toml` (`[functions.invite-client]`). Warunek: w ustawieniach integracji jest włączone „Deploy to production”. Sprawdzenie: Supabase → Edge Functions, na liście powinna być `invite-client`.
+
+Wdrożenie ręczne (gdyby integracja jej nie wdrożyła), z folderu repozytorium:
+
+```bash
+npx supabase functions deploy invite-client --no-verify-jwt --project-ref ssgarqbxrtzqtydadutu
+```
 
 ## Baza danych i integracja z GitHubem
 

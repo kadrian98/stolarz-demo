@@ -44,8 +44,8 @@ function ClientPick({clients,used,value,onChange}){
  const f=q.trim().toLowerCase(),list=clients.filter(c=>c!==sug&&(!f||(c.name+' '+c.email).toLowerCase().includes(f)));
  const row=(c,tag)=>html`<button type="button" key=${c.id} class=${'cpick'+(value===c.id?' on':'')+(tag?' sug':'')} aria-pressed=${value===c.id} onClick=${()=>onChange(value===c.id?null:c)}>
   <span class="cav">${nm(c).trim().charAt(0).toUpperCase()||'?'}</span><span class="cnm"><b>${nm(c)}</b>${c.name&&html`<small>${c.email}</small>`}</span>
-  ${tag&&html`<span class="ctag">${tag}</span>`}${used.has(c.id)&&!tag&&html`<small class="meta">ma już projekt</small>`}</button>`;
- if(!clients.length)return html`<p class="meta">Nie ma jeszcze kont klientów. Konto zakłada administrator w Supabase.</p>`;
+  ${tag&&html`<span class="ctag">${tag}</span>`}${!tag&&(used.has(c.id)||c.joined===false)&&html`<small class="meta">${[c.joined===false&&'zaproszony',used.has(c.id)&&'ma już projekt'].filter(Boolean).join(' · ')}</small>`}</button>`;
+ if(!clients.length)return html`<p class="meta">Nie ma jeszcze kont klientów.</p>`;
  return html`<div class="cpicks">${sug&&(!f||(sug.name+' '+sug.email).toLowerCase().includes(f))&&row(sug,'Propozycja · nowy klient')}
   ${clients.length>4&&html`<input class="txt" placeholder="Szukaj klienta po imieniu lub e-mailu" value=${q} onInput=${e=>setQ(e.target.value)}/>`}
   <div class="cplist">${list.map(c=>row(c))}${f&&!list.length&&html`<p class="meta">Brak klienta „${q}”.</p>`}</div></div>`}
