@@ -37,12 +37,19 @@ function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,o
   <div class="acts"><button class="btn" disabled=${!v.trim()} onClick=${()=>{onReply(v.trim());setV('')}}>Dodaj odpowiedź</button>${acts}</div></div>`}
 
 
+// Awatar: inicjały z imienia i nazwiska (np. „Anna Kowalska” → „AK”).
+// Bez imienia (albo dla stolarza) szara sylwetka, jak profil bez zdjęcia.
+const initials=n=>(n||'').trim().split(/\s+/).filter(w=>/^\p{L}/u.test(w)).slice(0,2).map(w=>w.charAt(0).toUpperCase()).join('');
+function Av({name,big,title}){const i=initials(name);
+ return i?html`<span class=${'av'+(big?' big':'')} title=${title}>${i}</span>`
+  :html`<span class=${'av blank'+(big?' big':'')} title=${title}><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15.5" r="7.5"/><path d="M5.5 36c1.6-7.6 7.4-12 14.5-12s12.9 4.4 14.5 12z"/></svg></span>`}
+
 // Klient z bazy: wyszukiwarka z podpowiedziami (imię, nazwisko lub e-mail).
 // Bez wpisanego tekstu pokazuje ostatnio dodanych klientów. Brak wyniku: propozycja dodania nowego klienta.
 const cNm=c=>c.name||c.email,cHit=(c,f)=>f.split(/\s+/).every(w=>(c.name+' '+c.email).toLowerCase().includes(w));
 function CRow({c,used,tag,on,onClick}){const m=[c.joined===false&&'zaproszony',used&&used.has(c.id)&&'ma już projekt'].filter(Boolean).join(' · ');
  return html`<button type="button" class=${'cpick'+(on?' on':'')} onClick=${onClick}>
-  <span class="cav">${cNm(c).trim().charAt(0).toUpperCase()||'?'}</span><span class="cnm"><b>${cNm(c)}</b>${c.name&&html`<small>${c.email}</small>`}</span>
+  <${Av} name=${c.name}/><span class="cnm"><b>${cNm(c)}</b>${c.name&&html`<small>${c.email}</small>`}</span>
   ${m&&html`<small class="meta">${m}</small>`}${tag&&html`<span class="ctag">${tag}</span>`}</button>`}
 function ClientSearch({clients,used,value,onChange,onNew,onClear,autoFocus}){
  const[q,setQ]=useState(''),[edit,setEdit]=useState(false),f=q.trim().toLowerCase(),cur=value&&clients.find(c=>c.id===value);
