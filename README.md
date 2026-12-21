@@ -89,6 +89,15 @@ Wdrożenie ręczne (gdyby integracja jej nie wdrożyła), z folderu repozytorium
 npx supabase functions deploy invite-client --no-verify-jwt --project-ref ssgarqbxrtzqtydadutu
 ```
 
+## Wątek uwagi (czat)
+
+Po kliknięciu pinezki otwiera się wątek w formie czatu:
+- na górze numer i tytuł uwagi, ujęcie i wersja oraz status jako kolorowa etykieta (stolarz klika ją i wybiera: Do poprawy, Poprawiono, Zamknięte);
+- pierwszy dymek to zgłoszenie klienta (czerwona ramka) albo niebieski komentarz stolarza;
+- odpowiedzi to dymki: własne po prawej, drugiej strony po lewej; zdarzenia (np. „Poprawiono w wersji 2”) jako szare wpisy pośrodku;
+- nad polem pisania małe przyciski: „Przesuń pinezkę”, „⬆ Wgraj poprawkę”, „Zamknij temat”, „＋ Niebieski komentarz”;
+- Enter wysyła wiadomość, Shift+Enter robi nową linię.
+
 ## Nowe wiadomości i akceptacja projektu
 
 **Nowe (nieprzeczytane):** wiadomość od drugiej strony (stolarz ↔ klient), której jeszcze nie oglądałeś, ma niebieskie oznaczenie „Nowe”. Widać je:

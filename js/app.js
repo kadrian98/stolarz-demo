@@ -80,11 +80,13 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
  const ThreadFor=(p,n,vn,onBack,bl,openLink)=>{const Lp=lat(p),isLp=vn===Lp.n,mv=moving===n.id&&isLp,s=st(n,vn),cm=n.kind==='comment';
   return html`<${Thread} key=${p.id+'-'+n.id} tid="thread" cname=${(p.client.name||'').trim()} backLabel=${bl} note=${n} s=${s} openLink=${openLink} isNew=${seenFor(p,n)}
    links=${cm?[]:p.notes.filter(c=>c.kind==='comment'&&c.parent===n.id)} parent=${cm&&n.parent?p.notes.find(x=>x.id===n.parent):null}
-   hdr=${!isClient&&html`<button class=${'btn sm '+(mv?'':'sec')} disabled=${!isLp} onClick=${()=>{setShot(n.shot);setMoving(mv?null:n.id)}}>${mv?'Gotowe':'✥ Przesuń pinezkę'}</button>`}
-   ctl=${(!cm||mv||!isLp)&&!isClient&&html`<div class="ctl">${mv&&html`<p class="ok" style=${{margin:'0 0 8px'}}>Przeciągnij pinezkę albo kliknij nowe miejsce na zdjęciu.</p>`}${!cm&&!isClient&&html`<span class="meta">Kolor pinezki / status</span><div class="seg" style=${{marginTop:6}}>${SegBtns(s,k=>setStatus(p,n.id,k),!isLp)}</div>`}${!isLp&&html`<p class="meta">Zmiany wprowadzisz w najnowszej wersji (${Lp.n}).</p>`}</div>`}
-   acts=${!isClient&&html`${isLp&&!cm&&s==='open'&&html`<button class="btn sec" onClick=${()=>start(p,n)}>Wgraj poprawioną wizualizację</button>`}${isLp&&s==='done'&&html`<button class="btn sec" onClick=${()=>setStatus(p,n.id,'closed')}>Zamknij temat</button>`}
-    ${isLp&&!cm&&html`<button class="btn sec cm" onClick=${()=>{setMoving(null);setShot(n.shot);setAdding({pid:p.id,parent:n.id,kind:'comment',text:'',shot:n.shot})}}>＋ Niebieski komentarz</button>`}
-    ${cm&&html`<button class="btn sec" onClick=${()=>delNote(p,n.id)}>Usuń komentarz</button>`}`}
+   sub=${'Ujęcie '+n.shot+' · wersja '+vn+(isLp?'':' (starsza)')} ph=${isClient?'Napisz do stolarza…':'Napisz do klienta…'}
+   onStatus=${!isClient&&!cm?k=>setStatus(p,n.id,k):null} statusDis=${!isLp}
+   ctl=${(mv||!isLp)&&!isClient&&html`<div class="ctl">${mv&&html`<p class="ok" style=${{margin:0}}>Przeciągnij pinezkę albo kliknij nowe miejsce na zdjęciu, potem „Gotowe”.</p>`}${!isLp&&html`<p class="meta" style=${{margin:0}}>To starsza wersja. Status zmienisz w najnowszej wersji (${Lp.n}).</p>`}</div>`}
+   hdr=${!isClient&&isLp&&html`<button class=${'btn sm '+(mv?'':'sec')} onClick=${()=>{setShot(n.shot);setMoving(mv?null:n.id)}}>${mv?'✓ Gotowe':'✥ Przesuń pinezkę'}</button>`}
+   acts=${!isClient&&isLp&&html`${!cm&&s==='open'&&html`<button class="btn sm sec" onClick=${()=>start(p,n)}>⬆ Wgraj poprawkę</button>`}${s==='done'&&html`<button class="btn sm sec" onClick=${()=>setStatus(p,n.id,'closed')}>Zamknij temat</button>`}
+    ${!cm&&html`<button class="btn sm sec cm" onClick=${()=>{setMoving(null);setShot(n.shot);setAdding({pid:p.id,parent:n.id,kind:'comment',text:'',shot:n.shot})}}>＋ Niebieski komentarz</button>`}
+    ${cm&&html`<button class="btn sm sec" onClick=${()=>delNote(p,n.id)}>Usuń komentarz</button>`}`}
    onBack=${onBack} onReply=${x=>add(p.id,n.id,x)} onRename=${isClient?null:x=>upd(p.id,n.id,m=>({...m,name:x}))}/>`};
  const Exp=(p,n)=>{const Lp=lat(p),mv=moving===n.id,ad=adding&&adding.parent===n.id&&adding.pid===p.id,pins=pinsOf(p,n.shot,Lp.n);
   if(ad&&adding.x!=null)pins.push({id:-1,lab:'＋',status:'info',x:adding.x,y:adding.y});
@@ -254,7 +256,7 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
    <div class="panel"><b>Uwagi</b><div style=${{height:6}}></div>${!Q.notes.length&&html`<p class="meta">Ten projekt nie ma jeszcze uwag.</p>`}${Q.notes.map(n=>{const s=st(n,QL.n);return html`<div key=${n.id} style=${{borderTop:'1px solid var(--line)',padding:'6px 0'}}>
     <button class="link" style=${{color:'var(--fg)'}} onClick=${()=>setD({...d,sel:n.id,shot:n.shot})}><b>${n.id}. ${lbl(n)}</b> <span class="meta">· ujęcie ${n.shot}</span></button>
     ${s==='open'?html`<label class="chk"><input type="checkbox" checked=${!!d.inc[n.id]} onChange=${e=>setD({...d,sel:n.id,shot:n.shot,inc:{...d.inc,[n.id]:e.target.checked}})}/>Poprawiono w tej wersji</label>`:html`<div class="meta">${LBL[s]}</div>`}</div>`})}</div>
-   ${sn&&html`<${Thread} key=${sn.id} tid="mthread" cname=${(Q.client.name||'').trim()} backLabel="← Zamknij wątek" note=${sn} s=${d.inc[sn.id]?'done':st(sn,QL.n)}
+   ${sn&&html`<${Thread} key=${sn.id} tid="mthread" cname=${(Q.client.name||'').trim()} backLabel="← Zamknij wątek" note=${sn} s=${d.inc[sn.id]?'done':st(sn,QL.n)} sub=${'Ujęcie '+sn.shot} ph="Napisz do klienta…"
     ctl=${html`<div class="ctl"><span class="meta">Kolor pinezki w wersji ${nv}</span><div class="seg" style=${{marginTop:6}}>${sn.kind==='comment'?html`<span class="meta">Komentarz, bez statusu</span>`:sn.addedIn==null?SegBtns(d.inc[sn.id]?'done':'open',k=>setD({...d,inc:{...d.inc,[sn.id]:k==='done'}}),false,1):html`<span class="meta">${LBL[st(sn,QL.n)]}</span>`}</div></div>`}
     onBack=${()=>setD({...d,sel:null})} onReply=${x=>add(Q.id,sn.id,x)} onRename=${x=>upd(Q.id,sn.id,n=>({...n,name:x}))}/>`}</div></div>
    <div class="foot"><button class="btn sec" onClick=${()=>setD(null)}>Anuluj</button><button class="btn" disabled=${!d.files[shots[0]]&&!shots.some(s=>d.files[s])||d.busy} onClick=${publish}>Opublikuj wersję ${nv}</button></div></div></div>`};
