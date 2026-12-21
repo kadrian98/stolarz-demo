@@ -2,6 +2,8 @@
 
 Na ekranie logowania i w tytule strony widać nazwę „Meble na wymiar” (bez słowa „stolarz”), bo logują się tam i stolarz, i klienci.
 
+W nagłówku panelu jest awatar zalogowanej osoby: u klienta z imieniem i nazwiskiem w profilu to inicjały (np. „AK”), a u stolarza i u klienta bez imienia szara sylwetka. Te same inicjały są przy klientach na liście wyboru.
+
 Panel do obsługi uwag klienta na wizualizacjach mebli: pinezki na zdjęciach, wersje projektu, wątki, lista „Do zrobienia / Zrobione”, logowanie przez Supabase.
 
 Wszystkie dane (projekty, uwagi, wątki, zadania, inspiracje) zapisują się w bazie Supabase, a zdjęcia w Supabase Storage (prywatny bucket `projekty`).

@@ -236,7 +236,6 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
   <label class="file drop" onDragOver=${e=>e.preventDefault()} onDrop=${e=>{e.preventDefault();addFiles(e.dataTransfer.files)}}><input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange=${e=>{addFiles(e.target.files);e.target.value=''}}/>
    <b>Kliknij lub przeciągnij tutaj zdjęcia</b><br/><span class="meta">JPG, PNG lub WebP. Każde zdjęcie to osobne ujęcie wersji 1.</span></label>
   <div class="pimgs">${np.imgs.map((m,i)=>html`<div class="thumb" key=${i}><img src=${m.src} alt=${m.name}/><button class="x" aria-label="Usuń zdjęcie" onClick=${()=>setNp({...np,imgs:np.imgs.filter((_,j)=>j!==i)})}>✕</button><span class="tag">Ujęcie ${i+1}</span></div>`)}</div>
-  <button class="btn sm sec" onClick=${()=>setNp({...np,imgs:[{src:IMG1,name:'a'},{src:IMG2,name:'b'}],name:np.name||'Przykładowy projekt'})}>Użyj przykładowych zdjęć</button>
   ${np.err&&html`<div class="err">${np.err}</div>`}
   <div class="foot"><button class="btn sec" onClick=${()=>setNp(null)}>Anuluj</button><button class="btn" disabled=${!np.name.trim()||!np.imgs.length||np.busy} onClick=${create}>${np.busy?'Tworzę konto klienta…':'Utwórz projekt'}</button></div></div></div>`;
 
@@ -261,7 +260,7 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
    <div class="foot"><button class="btn sec" onClick=${()=>setD(null)}>Anuluj</button><button class="btn" disabled=${!d.files[shots[0]]&&!shots.some(s=>d.files[s])||d.busy} onClick=${publish}>Opublikuj wersję ${nv}</button></div></div></div>`};
 
  const target=P||(projects.length===1?projects[0]:null);
- return html`<div class="wrap"><header><span class="logo"><i class="lg">M</i>Panel stolarza</span>
+ return html`<div class="wrap"><header><span class="logo"><${Av} big=${1} title=${user&&user.email}/>Panel stolarza</span>
   <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty${totU?html` <span class="nw">${totU}</span>`:''}</button></nav>
   <div class="who">${SaveBadge(save,retry)}${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
   </header>
@@ -272,9 +271,9 @@ const SaveBadge=(s,retry)=>s.status==='error'?html`<span class="sv err" title=${
  :html`<span class=${'sv '+s.status} role="status">${s.status==='saving'?'Zapisywanie…':'Zapisano'}</span>`;
 
 // Wczytuje projekty z Supabase, potem pokazuje panel. Każda zmiana w panelu zapisuje się sama.
-function App({user,role,onOut}){const S=useStore(user,role);
- if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo"><i class="lg">M</i>Meble na wymiar</span><h1>Nie udało się wczytać projektów</h1>
+function App({user,name,role,onOut}){const S=useStore(user,role);
+ if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo">Meble na wymiar</span><h1>Nie udało się wczytać projektów</h1>
   <p class="err">${S.loadErr}</p><button class="btn" onClick=${S.reload}>Spróbuj ponownie</button><button class="btn sec" style=${{marginTop:8}} onClick=${onOut}>Wyloguj</button></div></div>`;
  if(!S.projects)return html`<div class="login"><p class="meta">Wczytywanie projektów…</p></div>`;
- return role==='klient'?html`<${ClientPanel} user=${user} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} rd=${S.rd} accept=${S.accept} save=${S.save} retry=${S.retry}/>`
+ return role==='klient'?html`<${ClientPanel} user=${user} name=${name} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} rd=${S.rd} accept=${S.accept} save=${S.save} retry=${S.retry}/>`
   :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} onClient=${S.addClient} rd=${S.rd} save=${S.save} retry=${S.retry}/>`}

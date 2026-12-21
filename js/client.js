@@ -5,7 +5,7 @@
 const CST={open:'Czeka na poprawkę',done:'Poprawione',closed:'Zamknięte'};
 const CGR=[['open','Czekają na poprawkę'],['done','Poprawione'],['closed','Zamknięte']];
 
-function ClientPanel({user,onOut,projects,setProjects,rd=RD0,accept,save,retry}){
+function ClientPanel({user,name,onOut,projects,setProjects,rd=RD0,accept,save,retry}){
  const act=projects.filter(p=>!p.archived),list=act.length?act:projects;
  const[pid,setPid]=useState(list[0]&&list[0].id),[ver,setVer]=useState(null),[shot,setShot]=useState(null),[sel,setSel]=useState(null),
   [adding,setAdding]=useState(null),[tab,setTab]=useState('uwagi'),[seen,setSeen]=useState(null),[am,setAm]=useState(null),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),
@@ -17,7 +17,7 @@ function ClientPanel({user,onOut,projects,setProjects,rd=RD0,accept,save,retry})
  const openN=P&&sel!=null&&P.notes.find(n=>n.id===sel),openK=openN?P.id+':'+openN.id:'';
  useEffect(()=>{if(!openN)return;setSeen({k:openK,at:rd.readAt(P,openN)});rd.markRead(P,openN)},[openK]);
  const nU=p=>p.notes.filter(n=>n.kind!=='comment'&&rd.unread(p,n)).length;
- const header=html`<header><span class="logo"><i class="lg">M</i>Panel klienta</span>
+ const header=html`<header><span class="logo"><${Av} big=${1} name=${name} title=${user.email}/>Panel klienta</span>
   <div class="who">${SaveBadge(save,retry)}<span class="meta" title=${user.email}>${user.email}</span><button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny motyw':'Przełącz na ciemny motyw'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button><button class="thm" onClick=${onOut}>Wyloguj</button></div></header>`;
  if(!P)return html`<div class="wrap">${header}<div class="panel cempty"><h1>Twój projekt jest w przygotowaniu</h1><p class="meta">Stolarz jeszcze nie dodał wizualizacji. Gdy to zrobi, zobaczysz ją tutaj.</p></div></div>`;
 

@@ -4,7 +4,7 @@ function Login(){const[em,setEm]=useState(''),[pw,setPw]=useState(''),[busy,setB
  const go=async e=>{e.preventDefault();if(!em.trim()||!pw){setErr('Wpisz e-mail i hasło.');return}setBusy(true);setErr('');
   try{const{error}=await sb.auth.signInWithPassword({email:em.trim(),password:pw});if(error)setErr(AUTH_ERR(error))}catch(x){setErr(AUTH_ERR(x))}setBusy(false)};
  return html`<div class="login"><form class="lbox" onSubmit=${go} noValidate>
-  <span class="logo"><i class="lg">M</i>Meble na wymiar</span>
+  <span class="logo">Meble na wymiar</span>
   <h1>Zaloguj się</h1>
   ${!sb?html`<p class="err">Logowanie nie jest jeszcze skonfigurowane: brakuje adresu projektu Supabase lub klucza.</p>`:''}
   <div class="fld"><label for="lem">E-mail</label><input id="lem" class="txt" type="email" autocomplete="username" value=${em} onInput=${e=>setEm(e.target.value)} disabled=${!sb}/></div>
@@ -13,9 +13,9 @@ function Login(){const[em,setEm]=useState(''),[pw,setPw]=useState(''),[busy,setB
   <button class="btn" type="submit" disabled=${busy||!sb}>${busy?'Logowanie…':'Zaloguj się'}</button>
   <p class="meta">Nie masz konta? Dostęp dostaniesz w zaproszeniu od wykonawcy.</p>
  </form></div>`}
-function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(undefined),[inv,setInv]=useState(()=>sb&&readInvite()),uid=ses&&ses.user.id;
+function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=useState(undefined),[name,setName]=useState(''),[inv,setInv]=useState(()=>sb&&readInvite()),uid=ses&&ses.user.id;
  // Rola z tabeli profiles (stolarz / klient). Gdy nie da się jej odczytać, panel działa jak dla stolarza.
- useEffect(()=>{setRole(undefined);if(!uid)return;sb.from('profiles').select('role').eq('id',uid).maybeSingle().then(({data})=>setRole(data&&data.role||null),()=>setRole(null))},[uid]);
+ useEffect(()=>{setRole(undefined);if(!uid)return;sb.from('profiles').select('role,full_name').eq('id',uid).maybeSingle().then(({data})=>{setName(data&&data.full_name||'');setRole(data&&data.role||null)},()=>setRole(null))},[uid]);
  useEffect(()=>{if(!sb)return;sb.auth.getSession().then(({data})=>setSes(data.session||null)).catch(()=>setSes(null));
   const{data}=sb.auth.onAuthStateChange((_e,s)=>setSes(s||null));return()=>data.subscription.unsubscribe()},[]);
  // Link z zaproszenia: najpierw ustawienie hasła, potem zwykły panel.
@@ -23,4 +23,4 @@ function Gate(){const[ses,setSes]=useState(sb?undefined:null),[role,setRole]=use
  if(ses===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
  if(!ses)return html`<${Login}/>`;
  if(role===undefined)return html`<div class="login"><p class="meta">Ładowanie…</p></div>`;
- return html`<${App} user=${ses.user} role=${role} onOut=${()=>sb.auth.signOut()}/>`}
+ return html`<${App} user=${ses.user} name=${name} role=${role} onOut=${()=>sb.auth.signOut()}/>`}
