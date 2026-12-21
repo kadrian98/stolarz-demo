@@ -219,5 +219,7 @@ nav button.on{background:var(--ac);color:var(--onac);box-shadow:none}
 .cacc{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border:1px dashed var(--grn);border-radius:14px;padding:12px 16px;margin:0 0 16px}
 .cacc>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:220px}
 .modal.cam{max-width:560px}.modal.cam blockquote{margin:12px 0;padding:12px 14px;border-left:4px solid var(--grn);background:rgba(46,155,87,.07);border-radius:10px;line-height:1.5}
+.cconf{max-width:440px;text-align:center}.cconf .foot{justify-content:center}.cconf p{line-height:1.5}
+.cico{font-size:44px;line-height:1;margin:4px 0 8px}
 .cwarn{border:1px solid var(--red);color:var(--red);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
 .cnote .nw{align-self:flex-start;margin:2px 0}
