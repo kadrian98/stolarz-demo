@@ -22,7 +22,8 @@ function createStore(sb,{isClient}){
  const pathOf=new Map();         // projekt + adres zdjęcia w przeglądarce → ścieżka pliku w Storage
  const pk=(p,src)=>p.id+'|'+src;
  const saved=new Map();          // id projektu → ostatnio zapisany obiekt projektu
- let clients=[];                 // konta klientów (profile z rolą „klient”)
+ let clients=[],company=null;     // company: dane firmy (company_settings), null gdy brak migracji
+ let clients_=null;                 // konta klientów (profile z rolą „klient”)
  let reads=new Map();            // uuid uwagi → kiedy ten użytkownik ostatnio otworzył wątek
  const idOf=k=>{let v=ids.get(k);if(!v){v=uuid();ids.set(k,v)}return v};
  const vid=(p,n)=>idOf('v:'+p.id+':'+n),nid=(p,no)=>idOf('n:'+p.id+':'+no),mid=(p,no,i)=>idOf('m:'+p.id+':'+no+':'+i);
@@ -93,6 +94,7 @@ function createStore(sb,{isClient}){
   const OPT=['note_reads','project_acceptances'];// nowe tabele: gdy migracji jeszcze nie ma, panel działa bez nich
   const q=async t=>{if(isClient&&(t==='project_work'||t==='todos'))return[];/* dane tylko dla stolarza */const out=[];for(let i=0;;i+=1000){const{data,error}=await sb.from(t).select('*').range(i,i+999);if(error){if(OPT.includes(t))return[];throw error}out.push(...(data||[]));if(!data||data.length<1000)return out}};
   const[P,W,V,VI,N,PI,M,TD,I,PM,PR,RD,AC]=await Promise.all(['projects','project_work','versions','version_images','notes','pins','note_messages','todos','inspirations','project_members','profiles','note_reads','project_acceptances'].map(q));
+  {const{data:co}=await sb.from('company_settings').select('*').maybeSingle();company=co||null}
   reads=new Map(RD.map(x=>[x.note_id,x.read_at]));const acBy=by0(AC,'project_id');
   // konta klientów do wyboru przy projekcie (stolarz widzi wszystkie, klient tylko siebie), najnowsze na górze
   clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at,joined:!!x.joined_at}));
@@ -129,15 +131,18 @@ function createStore(sb,{isClient}){
  async function accept(p,n,statement){const version_id=ids.get('v:'+p.id+':'+n);if(!version_id)throw new Error('Ta wersja nie jest jeszcze zapisana. Odśwież stronę.');
   const{error}=await sb.from('project_acceptances').insert({project_id:p.id,version_id,statement});if(error)throw error;
   const{data,error:e2}=await sb.from('project_acceptances').select('*').eq('project_id',p.id);if(e2)throw e2;return accOf(data)}
- return{load,save,markRead,accept,noteId:(pid,no)=>ids.get('n:'+pid+':'+no),get reads(){return reads},get clients(){return clients},subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
+ // Dane firmy: zapis od razu (tylko stolarz, pilnuje tego RLS).
+ async function saveCompany(c){const{data,error}=await sb.from('company_settings').update(c).eq('id',true).select().maybeSingle();if(error)throw error;
+  if(!data)throw new Error('Nie udało się zapisać: brak uprawnień albo tabeli company_settings (migracja).');company=data;return data}
+ return{load,save,markRead,accept,saveCompany,get company(){return company},noteId:(pid,no)=>ids.get('n:'+pid+':'+no),get reads(){return reads},get clients(){return clients},subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
 
 // Hook dla panelu: wczytuje projekty i zapisuje każdą zmianę.
 function useStore(user,role){
  const isClient=role==='klient';
  const store=React.useMemo(()=>sb&&user?createStore(sb,{isClient}):null,[user&&user.id,isClient]);
- const[projects,setProjects]=useState(null),[clients,setClients]=useState([]),[reads,setReads]=useState(()=>new Map()),[loadErr,setLoadErr]=useState(''),[save,setSave]=useState({status:'saved',error:null}),[tick,setTick]=useState(0);
+ const[projects,setProjects]=useState(null),[clients,setClients]=useState([]),[company,setCompany]=useState(null),[reads,setReads]=useState(()=>new Map()),[loadErr,setLoadErr]=useState(''),[save,setSave]=useState({status:'saved',error:null}),[tick,setTick]=useState(0);
  useEffect(()=>{if(!store)return;setProjects(null);setLoadErr('');let live=true;
-  store.load().then(ps=>{if(live){setClients(store.clients);setReads(store.reads);setProjects(ps)}},e=>{if(live)setLoadErr(e&&e.message||String(e))});
+  store.load().then(ps=>{if(live){setClients(store.clients);setCompany(store.company);setReads(store.reads);setProjects(ps)}},e=>{if(live)setLoadErr(e&&e.message||String(e))});
   const off=store.subscribe(setSave);return()=>{live=false;off()}},[store,tick]);
  const timer=useRef(null);
  useEffect(()=>{if(!store||!projects)return;clearTimeout(timer.current);setSave(x=>x.status==='error'||x.status==='saving'?x:{...x,status:'saving'});timer.current=setTimeout(()=>{timer.current=null;store.save(projects)},600);
@@ -152,5 +157,6 @@ function useStore(user,role){
   const at=new Date(Math.max(Date.now(),l+1)).toISOString();setReads(m=>new Map(m).set(id,at));store.markRead(id,at,me)};
  const isNewFor=(since)=>m=>fromOther(m,me)&&(!since||+new Date(m.d)>+new Date(since));
  const accept=async(p,n,text)=>{const acc=await store.accept(p,n,text);setProjects(ps=>ps.map(q=>q.id===p.id?{...q,acc}:q));return acc};
+ const saveCompany=async c=>{const d=await store.saveCompany(c);setCompany(d);return d};
  const rd={unread,markRead,readAt,isNewFor};
- return{projects,setProjects,clients,addClient,rd,accept,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}
+ return{projects,setProjects,clients,addClient,company,saveCompany,rd,accept,loadErr,reload:()=>setTick(t=>t+1),save,retry:()=>store&&projects&&store.save(projects)}}

@@ -1,6 +1,6 @@
 // Główny panel: lista uwag, projekty, wersje, okna dialogowe.
-function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},rd=RD0,save,retry}){const isClient=role==='klient';
- const[ib,setIb]=useState(null),[ac,setAc]=useState(null);// okno z linkiem zaproszenia, formularz w „Konto klienta”
+function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},company=null,saveCompany,rd=RD0,save,retry}){const isClient=role==='klient';
+ const[ib,setIb]=useState(null),[ac,setAc]=useState(null),[coOpen,setCoOpen]=useState(false);// okno z linkiem zaproszenia, formularz w „Konto klienta”
  const newNp=()=>({name:'',imgs:[],err:'',mode:'new'});
  // Podobni klienci w bazie do tego, co stolarz wpisuje jako nowego klienta (żeby nie dublować kont).
  const dupOf=(cn,ce)=>{const n=(cn||'').trim().toLowerCase(),e=(ce||'').trim().toLowerCase(),ep=e.split('@')[0];
@@ -264,9 +264,9 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
  const target=P||(projects.length===1?projects[0]:null);
  return html`<div class="wrap"><header><span class="logo"><${Av} big=${1} title=${user&&user.email}/>Panel stolarza</span>
   <nav><button class=${tab==='todo'?'on':''} onClick=${()=>setTab('todo')}>Do zrobienia${todoN?' ('+todoN+')':''}</button><button class=${tab==='projects'?'on':''} onClick=${()=>setTab('projects')}>Projekty${totU?html` <span class="nw">${totU}</span>`:''}</button></nav>
-  <div class="who">${SaveBadge(save,retry)}${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
+  <div class="who">${SaveBadge(save,retry)}${user&&html`<span class="meta" title=${user.email}>${user.email}</span>`}${saveCompany&&html`<button class="thm" onClick=${()=>setCoOpen(true)} title="Nazwa, logo i dane firmy"><span class="ti">⚙</span><span class="tl">Dane firmy</span></button>`}<button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny, drewniany motyw':'Przełącz na ciemny motyw'} title=${thm==='dark'?'Motyw jasny, drewniany':'Motyw ciemny, miedziany'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button>${user&&html`<button class="thm" onClick=${onOut}>Wyloguj</button>`}</div>
   </header>
-  ${tab==='todo'?Todo():P?Detail():List()}${d&&Modal()}${np&&NewProj()}${lb!=null&&P&&Lightbox()}${ib&&html`<${InviteBox} inv=${ib} onClose=${()=>setIb(null)}/>`}</div>`}
+  ${tab==='todo'?Todo():P?Detail():List()}${d&&Modal()}${np&&NewProj()}${lb!=null&&P&&Lightbox()}${ib&&html`<${InviteBox} inv=${ib} sig=${coName(company)} onClose=${()=>setIb(null)}/>`}${coOpen&&html`<${CompanyBox} co=${company} onSave=${saveCompany} onClose=${()=>setCoOpen(false)}/>`}</div>`}
 
 // Stan zapisu w nagłówku.
 const SaveBadge=(s,retry)=>s.status==='error'?html`<span class="sv err" title=${s.error||''}>Błąd zapisu <button class="link" onClick=${retry}>Spróbuj ponownie</button></span>`
@@ -277,5 +277,5 @@ function App({user,name,role,onOut}){const S=useStore(user,role);
  if(S.loadErr)return html`<div class="login"><div class="lbox"><span class="logo">Meble na wymiar</span><h1>Nie udało się wczytać projektów</h1>
   <p class="err">${S.loadErr}</p><button class="btn" onClick=${S.reload}>Spróbuj ponownie</button><button class="btn sec" style=${{marginTop:8}} onClick=${onOut}>Wyloguj</button></div></div>`;
  if(!S.projects)return html`<div class="login"><p class="meta">Wczytywanie projektów…</p></div>`;
- return role==='klient'?html`<${ClientPanel} user=${user} name=${name} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} rd=${S.rd} accept=${S.accept} save=${S.save} retry=${S.retry}/>`
-  :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} onClient=${S.addClient} rd=${S.rd} save=${S.save} retry=${S.retry}/>`}
+ return role==='klient'?html`<${ClientPanel} user=${user} name=${name} company=${S.company} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} rd=${S.rd} accept=${S.accept} save=${S.save} retry=${S.retry}/>`
+  :html`<${Panel} user=${user} role=${role} onOut=${onOut} projects=${S.projects} setProjects=${S.setProjects} clients=${S.clients} onClient=${S.addClient} company=${S.company} saveCompany=${S.saveCompany} rd=${S.rd} save=${S.save} retry=${S.retry}/>`}
