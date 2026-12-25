@@ -7,8 +7,8 @@
 // LEGAL_V to wersja dokumentów. Po zmianie treści, która wymaga ponownej akceptacji,
 // trzeba zmienić LEGAL_V (np. na datę zmiany): każdy klient przy następnym logowaniu
 // zobaczy ekran akceptacji nowej wersji. Zgody są w tabeli legal_consents.
-const LEGAL_V='2026-12-24';
-const LEGAL_DATE='24 grudnia 2026 r.';
+const LEGAL_V='2026-12-25';
+const LEGAL_DATE='25 grudnia 2026 r.';
 const DOCS={regulamin:'Regulamin panelu klienta',prywatnosc:'Polityka prywatności'};
 const readDoc=()=>{const h=(location.hash||'').replace(/^#/,'');return DOCS[h]?h:null};
 
@@ -82,9 +82,10 @@ function Regulamin(c){const url=siteUrl();return html`
   <li>Klient zamieszcza w Panelu tylko zdjęcia i inne materiały, do których ma prawo. Zamieszczając je, Klient zezwala Wykonawcy na korzystanie z nich wyłącznie w celu przygotowania i realizacji Projektu.</li>
   <li>Wizualizacje i inne materiały Wykonawcy udostępnione w Panelu służą wyłącznie do realizacji Projektu.</li></ol>
  <h2>§ 7. Akceptacja Projektu</h2><ol>
-  <li>Klient może zaakceptować najnowszą wersję Projektu. Przed zapisaniem Akceptacji Panel wyświetla treść oświadczenia i prosi o dodatkowe potwierdzenie.</li>
+  <li>Klient może zaakceptować najnowszą wersję Projektu, gdy wszystkie Uwagi do tej wersji zostały poprawione albo zamknięte. Przed zapisaniem Akceptacji Panel wyświetla treść oświadczenia i prosi o dodatkowe potwierdzenie.</li>
   <li>Akceptacja zapisuje się wraz z datą i godziną (według czasu serwera), adresem e-mail Klienta, numerem wersji Projektu i treścią oświadczenia. Akceptacji nie można zmienić ani cofnąć w Panelu.</li>
-  <li>Po Akceptacji dodawanie nowych Uwag do zaakceptowanej wersji jest wyłączone. Zmiany po Akceptacji wymagają odrębnego uzgodnienia z Wykonawcą i mogą wpłynąć na cenę i termin wykonania mebli.</li>
+  <li>Zaakceptowana wersja Projektu jest przechowywana w niezmienionej postaci. Po Akceptacji dodawanie nowych Uwag i odpowiedzi do zaakceptowanej wersji jest wyłączone. Zmiany po Akceptacji wymagają odrębnego uzgodnienia z Wykonawcą i mogą wpłynąć na cenę i termin wykonania mebli.</li>
+  <li>Akceptacja potwierdza wygląd Projektu i nie jest jeszcze skierowaniem do produkcji. Przed rozpoczęciem produkcji Wykonawca sprawdza Projekt technicznie.</li>
   <li>Jeżeli Wykonawca udostępni nową wersję Projektu, może ona wymagać nowej Akceptacji.</li>
   <li>Akceptacja nie ogranicza uprawnień Klienta wynikających z bezwzględnie obowiązujących przepisów prawa, w szczególności z tytułu niezgodności towaru z umową.</li></ol>
  <h2>§ 8. Reklamacje</h2><ol>

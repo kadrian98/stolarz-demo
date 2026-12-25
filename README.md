@@ -14,6 +14,8 @@ Strona jest statyczna (bez budowania). Cloudflare Pages publikuje ją z gałęzi
 
 ```
 index.html            szkielet strony, dołącza style i skrypty
+_headers              nagłówki bezpieczeństwa dla Cloudflare Pages (CSP itd.)
+vendor/               biblioteki: React 18.3.1, htm 3.1.1, supabase-js 2.120.1 (licencje w LICENSES.txt)
 css/style.css         wygląd (motyw jasny i ciemny)
 img/                  zdjęcia przykładowych projektów
 js/config.js          adres projektu Supabase i klucz publiczny
@@ -30,6 +32,8 @@ js/main.js            start aplikacji
 supabase/migrations/  baza danych (tabele, reguły dostępu), pliki RRRRMMDDGGMMSS_nazwa.sql
 supabase/functions/   funkcja invite-client (zakładanie kont klientów)
 supabase/config.toml  konfiguracja dla integracji Supabase z GitHubem
+tests/                testy automatyczne (reguły bazy i panel w przeglądarce)
+.github/workflows/    uruchamianie testów przy każdym pull requeście
 ```
 
 Skrypty to zwykłe pliki `<script src>` ładowane po kolei. Kolejność w `index.html` ma znaczenie: późniejsze pliki korzystają z tego, co zdefiniowały wcześniejsze.
@@ -52,7 +56,8 @@ Otwarcie `index.html` podwójnym kliknięciem też działa, ale przeglądarka bl
 - Każda zmiana w panelu jest zapisywana ok. 0,6 s później: wysyłane są tylko różnice względem ostatniego zapisu.
 - Stan zapisu widać w nagłówku: „Zapisywanie…”, „Zapisano” albo „Błąd zapisu” z przyciskiem „Spróbuj ponownie”.
 - Zdjęcia trafiają do Storage pod ścieżką `<id projektu>/…`, w bazie jest tylko ścieżka pliku.
-- Klient widzi tylko projekty, do których jest przypisany (tabela `project_members`), i może: dodawać uwagi (jeśli projekt nie jest zablokowany), odpowiadać w wątkach i dodawać inspiracje.
+- Zdjęcia otwierają się przez podpisane linki ważne godzinę. Panel odnawia je sam co 45 minut i po powrocie do karty przeglądarki.
+- Klient widzi tylko projekty, do których jest przypisany (tabela `project_members`), i może: dodawać uwagi i odpowiadać w wątkach (jeśli projekt nie jest zablokowany ani zaakceptowany) oraz dodawać i usuwać swoje inspiracje (razem z plikiem).
 
 Zmiany innych osób widać po odświeżeniu strony.
 
@@ -88,6 +93,8 @@ Wdrożenie ręczne (gdyby integracja jej nie wdrożyła), z folderu repozytorium
 ```bash
 npx supabase functions deploy invite-client --no-verify-jwt --project-ref ssgarqbxrtzqtydadutu
 ```
+
+**Dozwolone adresy strony (CORS):** w Supabase → Edge Functions → Secrets dodaj `ALLOWED_ORIGINS` z adresem strony, np. `https://twoja-strona.pages.dev` (kilka adresów po przecinku, np. z własną domeną). Wtedy przeglądarka wywoła funkcję tylko z tych adresów (oraz z `localhost` do testów). Bez tego ustawienia funkcja działa jak dotąd, dla każdej strony.
 
 ## Regulamin i polityka prywatności
 
@@ -129,12 +136,35 @@ Po kliknięciu pinezki otwiera się wątek w formie czatu:
 
 Otwarcie wątku oznacza go jako przeczytany, a nowe wiadomości są w nim wyróżnione. Stan odczytu zapisuje się w bazie (`note_reads`) osobno dla każdej osoby, więc działa na każdym urządzeniu. Nowe wiadomości innych osób widać po odświeżeniu strony.
 
-**Akceptacja:** klient w swoim panelu klika „✓ Akceptuję projekt”, czyta oświadczenie i zaznacza potwierdzenie. Potem pojawia się jeszcze okienko „Na pewno akceptujesz projekt?” (nie będzie powrotu, projekt trafia do produkcji). Akceptacja zapisuje się dopiero po „Tak, akceptuję”. „Wróć” niczego nie zapisuje.
-- Baza zapisuje w `project_acceptances` wersję, treść oświadczenia, konto klienta (e-mail, imię) i datę serwera.
-- Wpisu nie da się z aplikacji zmienić ani usunąć. Stolarz nie może akceptować za klienta.
-- Po akceptacji klient nie doda nowych uwag do tej wersji (pilnuje tego też baza), ale może odpowiadać w wątkach.
+**Akceptacja:** klient w swoim panelu klika „✓ Akceptuję projekt”, czyta oświadczenie i zaznacza potwierdzenie. Potem pojawia się jeszcze okienko „Na pewno akceptujesz projekt?” (wersji nie da się już zmienić, wykonawca sprawdzi projekt technicznie przed produkcją). Akceptacja zapisuje się dopiero po „Tak, akceptuję”. „Wróć” niczego nie zapisuje.
+- Akceptacja to nie skierowanie do produkcji: potwierdza wygląd projektu.
+- Akceptować można tylko wtedy, gdy żadna uwaga nie czeka na poprawkę (wszystkie poprawione albo zamknięte). Pilnuje tego też baza.
+- Baza zapisuje w `project_acceptances` wersję, konto klienta (e-mail, imię) i datę serwera. Treść oświadczenia tworzy baza (funkcja `acceptance_statement`), nie przeglądarka.
+- Wpisu nie da się z aplikacji zmienić ani usunąć. Stolarz nie może akceptować za klienta. Wersji ani projektu z akceptacją nie da się usunąć (projekt można zarchiwizować).
+- **Zaakceptowana wersja jest zamrożona**, także dla stolarza: nie da się w niej podmienić zdjęć ani przesunąć czy dodać pinezek uwag klienta (pilnuje tego baza). Panel blokuje też zmianę statusów uwag w tej wersji. Pliki tej wersji w Storage są chronione przed zmianą i usunięciem. Niebieskie komentarze stolarza (klient ich nie widzi) można dalej zmieniać. Zmiany wprowadza się w nowej wersji: przycisk „⬆ Nowa wersja” pod zdjęciem.
+- Po akceptacji klient nie doda nowych uwag ani odpowiedzi do tej wersji (pilnuje tego też baza). Tak samo przy blokadzie „Klient może dodawać uwagi i odpowiadać”.
 - Stolarz widzi akceptację w projekcie i na karcie projektu, a treść oświadczenia w zakładce „Klient”.
 - Nowa wersja projektu wymaga nowej akceptacji.
+- Awaryjna poprawka zamrożonych danych jest możliwa tylko świadomie, w Supabase → SQL Editor: `begin; set local app.allow_frozen_edit = 'on'; …zmiana…; commit;`.
+
+## Bezpieczeństwo strony
+
+- Biblioteki (React, htm, supabase-js) są w folderze `vendor/`, a nie na zewnętrznych serwerach (CDN). Podmiana pliku na cudzym serwerze nie dotknie panelu. Aktualizacja biblioteki: podmień plik w `vendor/` (z npm, ta sama nazwa) i uruchom testy.
+- Plik `_headers` ustawia w Cloudflare Pages nagłówki bezpieczeństwa: skrypty tylko z tej strony, połączenia tylko z projektem Supabase, zakaz osadzania panelu na innych stronach. Przy zmianie projektu Supabase zmień adres także w `_headers`.
+
+## Testy
+
+Testy są w folderze `tests/` i uruchamiają się same przy każdym pull requeście (GitHub → zakładka „Actions”, w pull requeście zielony ✓ albo czerwony ✗). Sprawdzają m.in. reguły dostępu w bazie (kto co widzi i może zmienić), zapis danych, zaproszenia, akceptację i zamrożenie wersji. Działają na tymczasowej bazie z atrapą Supabase, nigdy na prawdziwej bazie, i nie potrzebują żadnych kluczy.
+
+Na komputerze (Linux z Postgresem i Node 22):
+
+```bash
+bash tests/local-postgres.sh
+```
+
+```bash
+cd tests && npm install && npx playwright install chromium && npm test
+```
 
 ## Baza danych i integracja z GitHubem
 

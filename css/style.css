@@ -253,6 +253,7 @@ nav button.on{background:var(--ac);color:var(--onac);box-shadow:none}
 .tc-ev{align-self:center;max-width:92%;text-align:center;font-size:12px;color:var(--mut);background:var(--bg);border-radius:999px;padding:3px 12px}.tc-ev.c{color:var(--blu)}
 .tc-none{margin:2px 0;text-align:center}
 .tc-tools{display:flex;gap:6px;flex-wrap:wrap}.tc-tools .btn.sm{border-radius:999px;min-height:34px}
+.tc-off{margin:0;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);font-size:13px;text-align:center}
 .tc-comp{display:flex;gap:8px;align-items:flex-end;border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 12px;background:var(--bg)}
 .tc-comp:focus-within{border-color:var(--ac)}
 .tc-comp textarea{flex:1;min-height:36px;max-height:160px;margin:0;border:0;padding:7px 0;background:none;resize:none;outline:none;border-radius:0}
