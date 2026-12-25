@@ -29,11 +29,14 @@ function ClientPanel({user,name,company=null,onOut,projects,setProjects,rd=RD0,a
  const pins=notes.filter(n=>n.shot===sh&&V.pins[n.id]).map(n=>({id:n.id,status:st(n,vn),unread:rd.unread(P,n),...V.pins[n.id]}));
  // Akceptacja: ostatnia akceptacja i czy dotyczy najnowszej wersji (wtedy nowych uwag już nie ma).
  const accs=P.acc||[],accLast=accs[accs.length-1],accL=accs.find(a=>a.n===L.n),openL=P.notes.filter(n=>n.kind!=='comment'&&st(n,L.n)==='open').length;
- const canAdd=isL&&!locked&&!accL;
- const statement=`Akceptuję projekt „${P.name}” w wersji ${L.n} z ${fmt(L.date).split(',')[0]}. Potwierdzam, że wizualizacje w tej wersji przedstawiają to, co ma zostać wykonane, a dalsze zmiany wymagają osobnego uzgodnienia z wykonawcą${cn?` (${cn})`:''}.`;
+ // Po akceptacji najnowszej wersji i przy blokadzie klient nie dodaje uwag ani odpowiedzi (pilnuje tego też baza).
+ const canWrite=!locked&&!accL,canAdd=isL&&canWrite;
+ // Podgląd oświadczenia. Zapisaną treść tworzy baza (funkcja acceptance_statement), tym samym tekstem.
+ const statement=`Akceptuję projekt „${P.name}” w wersji ${L.n} z ${fmt(L.date).split(',')[0]}. Potwierdzam, że wizualizacje w tej wersji przedstawiają to, co ma zostać wykonane. Akceptacja nie oznacza jeszcze skierowania do produkcji: wykonawca${cn?` (${cn})`:''} sprawdzi projekt technicznie przed rozpoczęciem prac. Dalsze zmiany wymagają osobnego uzgodnienia z wykonawcą.`;
  const doAccept=async()=>{setAm({...am,busy:true,err:''});
   try{await accept(P,L.n,statement);setAm(null)}
   catch(e){const m=(e&&e.message)||'';setAm({...am,busy:false,err:/najnowsz/i.test(m)?'Wykonawca dodał w międzyczasie nową wersję. Odśwież stronę i obejrzyj ją przed akceptacją.'
+   :/czeka jeszcze na poprawk/i.test(m)?'Nie wszystkie uwagi są jeszcze poprawione. Odśwież stronę i sprawdź uwagi.'
    :/duplicate|unique/i.test(m)?'Ta wersja jest już zaakceptowana. Odśwież stronę.':/fetch|network/i.test(m)?'Brak połączenia z serwerem. Spróbuj ponownie.':'Nie udało się zapisać akceptacji. Spróbuj ponownie.'})}};
 
  if(adding&&adding.x!=null&&adding.shot===sh&&isL)pins.push({id:-1,lab:'＋',status:'open',x:adding.x,y:adding.y});
@@ -67,9 +70,9 @@ function ClientPanel({user,name,company=null,onOut,projects,setProjects,rd=RD0,a
    <div class="thumbs">${shots.length>1&&shots.map(s=>html`<button key=${s} class=${s===sh?'on':''} onClick=${()=>setShot(s)} aria-label=${'Ujęcie '+s}><img src=${V.images[s]} alt=${'Ujęcie '+s}/></button>`)}
     <div class="addb">${canAdd&&!adding&&html`<button class="btn" onClick=${()=>{setSel(null);setAdding({text:'',shot:sh})}}>＋ Dodaj uwagę</button>`}</div></div>
    ${!isL&&html`<p class="meta">Oglądasz wersję ${vn}. Aktualna jest wersja ${L.n}${!locked&&!accL?' i tam możesz dodać nową uwagę':''}.</p>`}
-   ${locked&&!accL&&html`<p class="cinfo">Wykonawca wyłączył dodawanie nowych uwag w tym projekcie. Możesz dalej odpowiadać w istniejących wątkach.</p>`}</div>
+   ${locked&&!accL&&html`<p class="cinfo">Wykonawca wyłączył dodawanie uwag i odpowiedzi w tym projekcie. W razie pytań skontaktuj się z wykonawcą.</p>`}</div>
   <div>${adding?AddBox():cur?html`<${Thread} key=${P.id+'-'+cur.id} tid="cthread" backLabel="← Wszystkie uwagi" note=${cur} s=${st(cur,vn)} cname="Ty" sub=${'Ujęcie '+cur.shot+' · wersja '+vn} ph="Napisz do wykonawcy…" sname=${wyk} ctag="Komentarz wykonawcy"
-    mine=${m=>m.a!=='Stolarz'} isNew=${seen&&seen.k===P.id+':'+cur.id?rd.isNewFor(seen.at):()=>false} onBack=${()=>setSel(null)} onReply=${x=>reply(cur.id,x)}/>`:NoteList()}</div></div>`;
+    mine=${m=>m.a!=='Stolarz'} isNew=${seen&&seen.k===P.id+':'+cur.id?rd.isNewFor(seen.at):()=>false} onBack=${()=>setSel(null)} onReply=${canWrite?x=>reply(cur.id,x):null} offMsg=${accL?'Projekt jest zaakceptowany, więc odpowiedzi są wyłączone. W razie pytań skontaktuj się z wykonawcą.':'Wykonawca wyłączył odpowiedzi w tym projekcie. W razie pytań skontaktuj się z wykonawcą.'}/>`:NoteList()}</div></div>`;
 
  const Insp=()=>html`<div><p class="meta" style=${{marginTop:0}}>Zdjęcia i linki, które pokazują, co Ci się podoba. Wykonawca je widzi.</p>
   <div class="acts" style=${{marginBottom:14}}><label class="btn"><input type="file" multiple accept="image/jpeg,image/png,image/webp" style=${{display:'none'}} onChange=${e=>{addPh(e.target.files);e.target.value=''}}/>＋ Dodaj zdjęcie</label></div>
@@ -87,23 +90,23 @@ function ClientPanel({user,name,company=null,onOut,projects,setProjects,rd=RD0,a
   <div class="chero"><div><span class="meta">Twój projekt</span><h1>${P.name}</h1>
     <p class="meta">Wersja ${L.n} z ${fmt(L.date).split(',')[0]} · ${shotsOf(L).length} ${shotsOf(L).length===1?'ujęcie':'ujęcia'}</p></div>
    <div class="cstats"><span class="chip open"><i></i>${cnt('open')} czeka na poprawkę</span><span class="chip done"><i></i>${cnt('done')} poprawione</span>${cnt('closed')>0&&html`<span class="chip closed"><i></i>${cnt('closed')} zamknięte</span>`}</div></div>
-  ${accL?html`<div class="accb"><b>✓ Projekt zaakceptowany</b> <span>Wersja ${accL.n} · ${fmt(accL.at)}</span><span class="meta">Nowych uwag do tej wersji nie można już dodać. Jeśli chcesz coś zmienić, napisz w istniejącym wątku albo skontaktuj się z wykonawcą.</span></div>`
+  ${accL?html`<div class="accb"><b>✓ Projekt zaakceptowany</b> <span>Wersja ${accL.n} · ${fmt(accL.at)}</span><span class="meta">Ta wersja jest zamknięta: nie można już dodać uwag ani odpowiedzi. Wykonawca sprawdzi projekt technicznie i przygotuje go do produkcji. Jeśli chcesz coś zmienić, skontaktuj się z wykonawcą.</span></div>`
    :html`<div class="cacc"><div><b>${accLast?`Zaakceptowano wersję ${accLast.n}. Wykonawca dodał nową wersję ${L.n}.`:'Projekt Ci odpowiada?'}</b>
-    <span class="meta">Gdy wszystko się zgadza, zaakceptuj aktualną wersję (${L.n}). Wykonawca dostanie potwierdzenie, że może zaczynać realizację.</span></div>
-    <button class="btn" onClick=${()=>{setAdding(null);setAm({step:1,chk:false,busy:false,err:''})}}>✓ Akceptuję projekt</button></div>`}
+    <span class="meta">${openL>0?`Akceptacja będzie możliwa, gdy wszystkie uwagi zostaną poprawione albo zamknięte. Na poprawkę ${openL===1?'czeka jeszcze 1 uwaga':`czekają jeszcze ${openL} ${openL<5?'uwagi':'uwag'}`}.`:`Gdy wszystko się zgadza, zaakceptuj aktualną wersję (${L.n}). Wykonawca dostanie potwierdzenie i sprawdzi projekt technicznie przed produkcją.`}</span></div>
+    <button class="btn" disabled=${openL>0} onClick=${()=>{setAdding(null);setAm({step:1,chk:false,busy:false,err:''})}}>✓ Akceptuję projekt</button></div>`}
   ${am&&am.step===2&&html`<div class="ov"><div class="modal cam cconf" role="alertdialog" aria-modal="true" aria-labelledby="cam2h" aria-describedby="cam2d"><div class="cico" aria-hidden="true">⚠️</div>
    <h1 id="cam2h">Na pewno akceptujesz projekt?</h1>
-   <div id="cam2d"><p>Po akceptacji <b>nie będzie już powrotu</b>: projekt „${P.name}” w wersji ${L.n} trafia do produkcji. Wykonawca zamawia materiały i zaczyna pracę dokładnie według tych wizualizacji.</p>
+   <div id="cam2d"><p>Po akceptacji <b>tej wersji nie da się już zmienić</b>: projekt „${P.name}” w wersji ${L.n} zostaje zapisany i zamknięty, a uwagi i odpowiedzi zostaną wyłączone. Wykonawca sprawdzi projekt technicznie (wymiary, materiały, okucia) i dopiero potem skieruje go do produkcji.</p>
    <p class="meta">Późniejsze zmiany trzeba będzie osobno uzgodnić z wykonawcą i mogą oznaczać dodatkowy koszt oraz dłuższy termin.</p></div>
    ${am.err&&html`<p class="err" role="alert">${am.err}</p>`}
    <div class="foot"><button class="btn sec" onClick=${()=>setAm({...am,step:1,err:''})} disabled=${am.busy}>Wróć</button><button class="btn" autofocus disabled=${am.busy} onClick=${doAccept}>${am.busy?'Zapisywanie…':'Tak, akceptuję'}</button></div></div></div>`}
   ${am&&am.step===1&&html`<div class="ov"><div class="modal cam" role="dialog" aria-modal="true" aria-labelledby="camh"><h1 id="camh">Akceptacja projektu</h1>
-   ${openL>0&&html`<p class="cwarn">${openL} ${openL===1?'uwaga czeka':openL<5?'uwagi czekają':'uwag czeka'} jeszcze na poprawkę. Po akceptacji nie dodasz nowych uwag do tej wersji.</p>`}
+   ${openL>0&&html`<p class="cwarn">Nie wszystkie uwagi są poprawione. Akceptacja będzie możliwa, gdy wykonawca je poprawi albo zamknie.</p>`}
    <blockquote>${statement}</blockquote>
    <label class="chk"><input type="checkbox" checked=${am.chk} onChange=${e=>setAm({...am,chk:e.target.checked})}/>Potwierdzam powyższe oświadczenie</label>
    <p class="meta small">Akceptacja zapisze się z datą i Twoim adresem e-mail (${user.email}). Nie da się jej cofnąć w aplikacji.</p>
    ${am.err&&html`<p class="err" role="alert">${am.err}</p>`}
-   <div class="foot"><button class="btn sec" onClick=${()=>setAm(null)}>Anuluj</button><button class="btn" disabled=${!am.chk} onClick=${()=>setAm({...am,step:2})}>Akceptuję projekt</button></div></div></div>`}
+   <div class="foot"><button class="btn sec" onClick=${()=>setAm(null)}>Anuluj</button><button class="btn" disabled=${!am.chk||openL>0} onClick=${()=>setAm({...am,step:2})}>Akceptuję projekt</button></div></div></div>`}
   ${P.versions.length>1&&tab==='uwagi'&&html`<div class="seg" role="group" aria-label="Wersja projektu" style=${{marginBottom:14}}>${P.versions.map(v=>html`<button key=${v.n} class=${v.n===vn?'on':''} onClick=${()=>{setVer(v.n);setAdding(null)}}>Wersja ${v.n}${v.n===L.n?' (aktualna)':''}</button>`)}</div>`}
   <div class="seg" style=${{marginBottom:18}}><button class=${tab==='uwagi'?'on':''} onClick=${()=>setTab('uwagi')}>Wizualizacje i uwagi${nU(P)>0&&html` <span class="nw">${nU(P)} ${nowe(nU(P))}</span>`}</button><button class=${tab==='insp'?'on':''} onClick=${()=>{setTab('insp');setAdding(null)}}>Inspiracje${nI?' ('+nI+')':''}</button></div>
   ${tab==='uwagi'?Viz():Insp()}${foot}</div>`}

@@ -1,0 +1,115 @@
+// Test: zaproszenia klientów (funkcja invite-client + ustawianie hasła z linku). Uruchamiać po e2e.js.
+const {chromium}=require('playwright');const fs=require('fs');const {Client}=require('pg');const {install}=require('../lib/fakesb');
+require('../lib/env');const {serveApp,ROOT}=require('../lib/serve');const OUT=require('path').join(__dirname,'../out/03-zaproszenia');fs.mkdirSync(OUT,{recursive:true});
+const USERS={'stolarz@test.pl':{id:'11111111-1111-1111-1111-111111111111',password:'haslo'},'anna@test.pl':{id:'22222222-2222-2222-2222-222222222222',password:'haslo'}};
+const files=new Map();let fails=0;const ok=(c,m)=>{console.log((c?'  OK   ':'  BŁĄD ')+m);if(!c)fails++};
+const acceptLegal=async p=>{await p.waitForSelector('header, .lchk',{timeout:10000});if(await p.locator('.lchk').count()&&!(await p.locator('header').count())){await p.locator('.lchk input').check();await p.getByRole('button',{name:'Przejdź do panelu'}).click();await p.waitForSelector('header',{timeout:10000})}};
+(async()=>{
+ const db=new Client();await db.connect();
+ const adm=new Client();await adm.connect();const one=async(q,p)=>(await adm.query(q,p)).rows;
+ for(const r of await one(`select path from version_images union select path from inspirations where path is not null`))files.set(r.path,{buf:fs.readFileSync(ROOT+'/img/kuchnia-zasciankowa.jpg'),type:'image/jpeg'});
+ const b=await chromium.launch();
+ async function page(vp={width:1200,height:900}){const ctx=await b.newContext({viewport:vp});await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://app.test'});
+  const pg=await ctx.newPage();const errs=[],log=[];await pg.addInitScript(()=>{document.execCommand=c=>{if(c==='copy')window.__copied=document.activeElement&&document.activeElement.value;return c==='copy'}});
+  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/status of 4\d\d/.test(m.text()))errs.push('console: '+m.text())});
+    await serveApp(pg);
+  await install(pg,{db,users:USERS,files,log});return{pg,ctx,errs,log}}
+ async function login(email,pw,vp){const o=await page(vp);await o.pg.goto('http://app.test/index.html');await o.pg.fill('#lem',email);await o.pg.fill('#lpw',pw);
+  await o.pg.getByRole('button',{name:'Zaloguj się'}).click();await acceptLegal(o.pg);await o.pg.waitForSelector('header',{timeout:10000});await o.pg.waitForTimeout(600);return o}
+ const saved=async(pg)=>{await pg.waitForTimeout(700);await pg.waitForFunction(()=>{const s=document.querySelector('.sv');return s&&!/Zapisywanie/.test(s.textContent)},null,{timeout:15000});return pg.locator('.sv').innerText()};
+ const newProj=async(pg,name)=>{await pg.getByRole('button',{name:'Projekty'}).first().click();await pg.getByRole('button',{name:'＋ Nowy projekt'}).first().click();await pg.waitForTimeout(200);
+  await pg.locator('.modal input.txt').first().fill(name);await pg.locator('.modal input[type=file]').setInputFiles([ROOT+'/img/kuchnia-zasciankowa.jpg',ROOT+'/img/kuchnia-pustulki.jpg']);await pg.waitForSelector('.modal .pimgs .thumb:nth-child(2)');ok(await pg.getByRole('button',{name:'Użyj przykładowych zdjęć'}).count()===0,'brak przycisku przykładowych zdjęć')};
+
+ console.log('0. Ekran logowania bez słowa „stolarz”');
+ {const o=await page();await o.pg.goto('http://app.test/index.html');await o.pg.waitForSelector('#lem');const tx=await o.pg.locator('body').innerText();
+  ok((await o.pg.title())==='Meble na wymiar'&&/Meble na wymiar/.test(tx)&&!/stolarz/i.test(tx)&&await o.pg.locator('.av,.lg').count()===0,'tytuł i logo „Meble na wymiar”, bez „stolarz”: '+tx.replace(/\n+/g,' / '));
+  await o.pg.screenshot({path:OUT+'/0-logowanie.png'});await o.ctx.close()}
+ console.log('I. Stolarz zakłada projekt dla nowego klienta');
+ let {pg,ctx,errs,log}=await login('stolarz@test.pl','haslo');
+ await newProj(pg,'Szafa Marty');
+ ok(await pg.locator('.modal .seg button.on',{hasText:'Nowy klient'}).count()===1,'domyślnie „Nowy klient”');
+ ok(/Bez e-maila projekt zostanie bez konta/.test(await pg.locator('.cnew').innerText()),'podpowiedź bez e-maila');
+ await pg.getByPlaceholder('np. Anna Kowalska').fill('Marta Zielińska');await pg.getByPlaceholder('anna@example.com').fill('marta@zla');
+ await pg.getByRole('button',{name:'Utwórz projekt'}).click();ok(/poprawny adres e-mail/.test(await pg.locator('.modal .err').innerText()),'zły e-mail: komunikat, projekt nieutworzony');
+ await pg.getByPlaceholder('anna@example.com').fill('Marta@Test.pl');
+ ok(/dostaniesz link zaproszenia/.test(await pg.locator('.cnew').innerText()),'podpowiedź z linkiem');
+ await pg.screenshot({path:OUT+'/I-nowy-klient.png'});
+ await pg.getByRole('button',{name:'Utwórz projekt'}).click();await pg.waitForSelector('.modal.inv',{timeout:10000});
+ ok(/Zaproszenie gotowe/.test(await pg.locator('.modal.inv h1').innerText()),'okno „Zaproszenie gotowe”');
+ const link1=await pg.locator('.invl input').inputValue();ok(/^http:\/\/app\.test\/#zaproszenie=h[0-9a-f]+&typ=konto$/.test(link1),'link na stronę: '+link1);
+ await pg.getByRole('button',{name:'Kopiuj wiadomość'}).click();await pg.waitForTimeout(200);
+ const clip=await pg.evaluate(()=>window.__copied||'');ok(/Skopiowano wiadomość/.test(await pg.locator('.modal.inv .ok').innerText()),'komunikat „Skopiowano”');ok(clip.includes(link1)&&/Szafa Marty/.test(clip)&&/marta@test\.pl/.test(clip),'skopiowana wiadomość z linkiem, projektem i e-mailem');
+ ok(/mailto:marta%40test\.pl\?subject=/.test(await pg.getByRole('link',{name:'Napisz e-mail'}).getAttribute('href')),'przycisk e-mail z adresem klienta');
+ await pg.screenshot({path:OUT+'/I-zaproszenie.png'});
+ await pg.getByRole('button',{name:'Gotowe'}).click();let st=await saved(pg);ok(st==='Zapisano','projekt zapisany: '+st);
+ const mu=(await one(`select u.email_confirmed_at,p.role,p.full_name,p.email,p.joined_at,(select count(*) from project_members m join projects x on x.id=m.project_id where x.name='Szafa Marty' and m.user_id=u.id) pm from auth.users u join profiles p on p.id=u.id where u.email='marta@test.pl'`))[0];
+ ok(mu&&mu.role==='klient'&&mu.full_name==='Marta Zielińska'&&mu.email==='marta@test.pl'&&!mu.joined_at&&!mu.email_confirmed_at,'konto: rola klient, imię, e-mail małymi literami, niepotwierdzone');
+ ok(mu&&mu.pm==='1','projekt przypisany do konta Marty');
+ await pg.locator('.seg button',{hasText:'Klient'}).first().click();await pg.waitForTimeout(200);
+ ok(/Zaproszenie czeka/.test(await pg.locator('.panel').first().innerText()),'zakładka Klient: „Zaproszenie czeka”');
+ ok(/zaproszony/.test(await pg.locator('.csel .cpick',{hasText:'Marta'}).innerText()),'wybrane konto: Marta „zaproszony”');
+ await pg.getByRole('button',{name:'Nowy link zaproszenia'}).click();await pg.waitForSelector('.modal.inv');
+ const link2=await pg.locator('.invl input').inputValue();ok(link2!==link1&&/typ=konto/.test(link2),'nowy link zaproszenia');
+ await pg.getByRole('button',{name:'Gotowe'}).click();
+ // istniejące aktywne konto i konto stolarza
+ await pg.getByRole('button',{name:'＋ Nowy klient (spoza bazy)'}).click();await pg.locator('.cnew input[type=email]').fill('anna@test.pl');await pg.getByRole('button',{name:'Utwórz konto i link'}).click();
+ await pg.waitForSelector('.modal.inv');ok(/Klient ma już konto/.test(await pg.locator('.modal.inv h1').innerText())&&await pg.locator('.invl').count()===0,'aktywne konto: bez linku, „Klient ma już konto”');
+ await pg.getByRole('button',{name:'Gotowe'}).click();await saved(pg);
+ ok(/anna@test\.pl/.test(await pg.locator('.panel').first().innerText()),'projekt przepięty na Annę');
+ await pg.getByRole('button',{name:'Zmień klienta'}).click();await pg.locator('.csearch input').fill('nowy.klient@test.pl');
+ await pg.getByRole('button',{name:'＋ Dodaj jako nowego klienta'}).click();ok(await pg.locator('.cnew input[type=email]').inputValue()==='nowy.klient@test.pl','brak w bazie: formularz nowego klienta z wpisanym e-mailem');
+ await pg.locator('.cnew input[type=email]').fill('stolarz@test.pl');await pg.getByRole('button',{name:'Utwórz konto i link'}).click();
+ await pg.waitForTimeout(800);ok(/konta stolarza/.test(await pg.locator('.panel .err').first().innerText()),'e-mail stolarza: odmowa');
+ await pg.getByRole('button',{name:'Anuluj'}).click();
+ await pg.getByRole('button',{name:'Zmień klienta'}).click();await pg.locator('.csearch input').fill('marta');await pg.locator('.csearch .cpick',{hasText:'Marta'}).click();st=await saved(pg);ok(st==='Zapisano','projekt z powrotem u Marty');
+ ok(errs.length===0,'brak błędów w konsoli '+errs.join(' | '));await ctx.close();
+
+ console.log('II. Klient otwiera link i ustawia hasło');
+ ({pg,ctx,errs,log}=await page({width:390,height:844}));await pg.goto(link2);await pg.waitForSelector('form.lbox');
+ ok(/Witaj! Ustaw hasło/.test(await pg.locator('h1').innerText()),'ekran „Witaj! Ustaw hasło”');
+ await pg.screenshot({path:OUT+'/II-ustaw-haslo.png'});
+ await pg.fill('#np1','krotkie');await pg.fill('#np2','krotkie');await pg.getByRole('button',{name:'Ustaw hasło i wejdź'}).click();ok(/co najmniej 8/.test(await pg.locator('.err').innerText()),'za krótkie hasło');
+ await pg.fill('#np1','haslo1234');await pg.fill('#np2','haslo1235');await pg.getByRole('button',{name:'Ustaw hasło i wejdź'}).click();ok(/różnią/.test(await pg.locator('.err').innerText()),'różne hasła');
+ await pg.fill('#np2','haslo1234');await pg.getByRole('button',{name:'Ustaw hasło i wejdź'}).click();ok(/Zaakceptuj regulamin/.test(await pg.locator('.err').innerText()),'bez zaznaczenia regulaminu: komunikat');
+ ok(await pg.locator('.lchk a[href="#regulamin"]').count()===1&&await pg.locator('.lchk a[href="#prywatnosc"]').count()===1,'linki do regulaminu i polityki przy polu zgody');
+ await pg.screenshot({path:OUT+'/II-zgoda.png'});
+ await pg.locator('.lchk input').check();await pg.getByRole('button',{name:'Ustaw hasło i wejdź'}).click();await pg.waitForSelector('header',{timeout:10000});
+ ok((await one(`select count(*) c from legal_consents l join auth.users u on u.id=l.user_id where u.email='marta@test.pl'`))[0].c==='2','zgody zapisane przy ustawieniu hasła (regulamin i polityka)');await pg.waitForTimeout(500);
+ ok(/Panel klienta/.test(await pg.locator('header').innerText())&&(await pg.locator('.chero h1').innerText())==='Szafa Marty','po ustawieniu hasła: panel klienta z projektem');
+ ok(!/zaproszenie/.test(await pg.evaluate(()=>location.hash)),'link usunięty z paska adresu');
+ ok(!!(await one(`select joined_at from profiles where email='marta@test.pl'`))[0].joined_at,'w bazie: konto aktywne (joined_at)');
+ await pg.screenshot({path:OUT+'/II-panel-po-hasle.png'});
+ ok(errs.length===0,'brak błędów w konsoli '+errs.join(' | '));await ctx.close();
+ ({pg,ctx,errs}=await page());await pg.goto(link1);await pg.waitForSelector('form.lbox');await pg.fill('#np1','haslo9999');await pg.fill('#np2','haslo9999');
+ await pg.locator('.lchk input').check();await pg.getByRole('button',{name:'Ustaw hasło i wejdź'}).click();await pg.waitForSelector('text=Link wygasł');ok(true,'stary link: „Link wygasł”');
+ await pg.getByRole('button',{name:'Przejdź do logowania'}).click();ok(await pg.locator('#lem').count()===1,'z ekranu wygasłego linku do logowania');await ctx.close();
+ ({pg,ctx,errs}=await login('marta@test.pl','haslo1234'));ok((await pg.locator('.chero h1').innerText())==='Szafa Marty','logowanie e-mailem i nowym hasłem');await ctx.close();
+
+ console.log('III. Link do nowego hasła i zabezpieczenia funkcji');
+ ({pg,ctx,errs,log}=await login('stolarz@test.pl','haslo'));
+ await pg.getByRole('button',{name:'Projekty'}).first().click();await pg.locator('.pcm',{hasText:'Szafa Marty'}).click();await pg.locator('.seg button',{hasText:'Klient'}).first().click();await pg.waitForTimeout(200);
+ ok(/Konto jest aktywne/.test(await pg.locator('.panel').first().innerText()),'zakładka Klient: „Konto jest aktywne” (lista odświeżona po zalogowaniu klienta)');
+ await pg.getByRole('button',{name:'Link do ustawienia nowego hasła'}).click();await pg.waitForSelector('.modal.inv');
+ const link3=await pg.locator('.invl input').inputValue();ok(/Link do nowego hasła/.test(await pg.locator('.modal.inv h1').innerText())&&/typ=haslo/.test(link3),'link do nowego hasła');
+ await ctx.close();
+ ({pg,ctx,errs}=await page());await pg.goto(link3);await pg.waitForSelector('form.lbox');ok(/Ustaw nowe hasło/.test(await pg.locator('h1').innerText()),'ekran „Ustaw nowe hasło”');
+ await pg.fill('#np1','noweHaslo99');await pg.fill('#np2','noweHaslo99');await pg.getByRole('button',{name:'Ustaw hasło i wejdź'}).click();await pg.waitForSelector('header',{timeout:10000});await ctx.close();
+ ({pg,ctx,errs}=await login('marta@test.pl','noweHaslo99'));ok(/Panel klienta/.test(await pg.locator('header').innerText()),'logowanie nowym hasłem');
+ const r=await pg.evaluate(async()=>{const x=await sb.functions.invoke('invite-client',{body:{email:'ktos@test.pl'}});let m='';try{m=(await x.error.context.json()).error}catch(e){}return m});
+ ok(/Tylko stolarz/.test(r),'klient nie może wywołać funkcji: '+r);
+ ok((await one(`select count(*) c from auth.users where email='ktos@test.pl'`))[0].c==='0','klient nie założył konta');await ctx.close();
+ ({pg,ctx}=await page());await pg.goto('http://app.test/index.html');await pg.waitForSelector('#lem');
+ const r2=await pg.evaluate(async()=>{const x=await sb.functions.invoke('invite-client',{body:{email:'ktos@test.pl'}});let m='';try{m=(await x.error.context.json()).error}catch(e){}return m});
+ ok(/Zaloguj się ponownie/.test(r2),'bez logowania: odmowa: '+r2);await ctx.close();
+
+ console.log('IV. Pierwszy klient: bez kont domyślnie „Nowy klient”');
+ await adm.query(`delete from project_members where user_id in (select id from profiles where role='klient')`);await adm.query(`delete from auth.users where id in (select id from profiles where role='klient')`);
+ ({pg,ctx,errs}=await login('stolarz@test.pl','haslo'));await newProj(pg,'Projekt bez klienta');
+ ok(await pg.locator('.modal .seg button.on',{hasText:'Nowy klient'}).count()===1,'brak kont: domyślnie „Nowy klient”');
+ await pg.locator('.modal .seg button',{hasText:'Klient z bazy'}).click();ok(/nie ma jeszcze klientów/.test(await pg.locator('.modal').innerText()),'pusta baza: komunikat');
+ await pg.getByRole('button',{name:'Dodaj nowego klienta'}).click();
+ await pg.getByPlaceholder('np. Anna Kowalska').fill('Jan bez maila');await pg.getByRole('button',{name:'Utwórz projekt'}).click();await saved(pg);
+ ok(await pg.locator('.modal.inv').count()===0,'bez e-maila: projekt bez zaproszenia');
+ ok((await one(`select client_name,(select count(*) from project_members m where m.project_id=p.id) c from projects p where name='Projekt bez klienta'`))[0].c==='0','w bazie: projekt bez konta, z nazwą klienta');
+ ok(errs.length===0,'brak błędów w konsoli '+errs.join(' | '));await ctx.close();
+ console.log(fails?`\nNIEUDANE: ${fails}`:'\nWSZYSTKO OK');await b.close();await db.end();await adm.end();process.exit(fails?1:0)})().catch(e=>{console.error('PRZERWANO:',e.message);process.exit(2)});

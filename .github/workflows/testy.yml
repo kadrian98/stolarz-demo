@@ -1,0 +1,59 @@
+# Testy uruchamiane automatycznie przy każdym pull requeście i po scaleniu do main.
+# Działają na osobnym, tymczasowym Postgresie w GitHub Actions (atrapa Supabase):
+# nie łączą się z prawdziwą bazą i nie potrzebują żadnych kluczy ani sekretów.
+name: Testy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # hasło jednorazowej bazy testowej w kontenerze CI, to nie jest sekret
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: stolarz_test
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Instalacja
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Testy (baza + przeglądarka)
+        run: npm test
+      - name: Zrzuty ekranu przy błędzie
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zrzuty-testow
+          path: tests/out/
+          retention-days: 7

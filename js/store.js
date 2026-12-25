@@ -6,7 +6,9 @@
 //    i wysyła do bazy tylko różnice (dodane, zmienione, usunięte wiersze),
 //  - nowe zdjęcia wysyła do Storage, a w bazie zapisuje ścieżkę pliku.
 
-const BUCKET='projekty',URL_TTL=60*60*24*7;
+// Podpisane linki do zdjęć są ważne godzinę (URL_TTL, w sekundach). Panel odnawia je co 45 minut
+// i po powrocie do karty przeglądarki (URL_REFRESH, w milisekundach), więc zdjęcia nie znikają.
+const BUCKET='projekty',URL_TTL=60*60,URL_REFRESH=45*60*1000;
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const iso=d=>d?new Date(d).toISOString():new Date().toISOString();
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
@@ -98,9 +100,7 @@ function createStore(sb,{isClient}){
   reads=new Map(RD.map(x=>[x.note_id,x.read_at]));const acBy=by0(AC,'project_id');
   // konta klientów do wyboru przy projekcie (stolarz widzi wszystkie, klient tylko siebie), najnowsze na górze
   clients=PR.filter(x=>x.role==='klient').sort((a,b)=>a.created_at<b.created_at?1:-1).map(x=>({id:x.id,name:x.full_name||'',email:x.email||'',created:x.created_at,joined:!!x.joined_at,legal:LC.filter(c=>c.user_id===x.id&&c.doc==='regulamin').sort((a,b)=>a.accepted_at<b.accepted_at?1:-1)[0]||null}));
-  const paths=[...VI.map(x=>x.path),...I.filter(x=>x.path).map(x=>x.path)],urlOf=new Map();
-  for(let i=0;i<paths.length;i+=100){const{data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),URL_TTL);if(error)throw error;
-   (data||[]).forEach(x=>{if(x.signedUrl)urlOf.set(x.path,x.signedUrl)})}
+  const urlOf=await sign([...VI.map(x=>x.path),...I.filter(x=>x.path).map(x=>x.path)]);
   const by=by0;
   const pmBy=by(PM,'project_id'),vBy=by(V,'project_id'),viBy=by(VI,'version_id'),nBy=by(N,'project_id'),piBy=by(PI,'version_id'),mBy=by(M,'note_id'),tBy=by(TD,'project_id'),iBy=by(I,'project_id'),wOf=new Map(W.map(w=>[w.project_id,w]));
   const projects=P.sort((a,b)=>a.created_at<b.created_at?-1:1).map(r=>{const p={id:r.id};const w=wOf.get(r.id);
@@ -125,6 +125,16 @@ function createStore(sb,{isClient}){
   projects.forEach(p=>saved.set(p.id,p));
   return projects}
 
+ // Podpisane linki (porcjami po 100): ścieżka pliku → adres.
+ async function sign(paths){const urlOf=new Map();
+  for(let i=0;i<paths.length;i+=100){const{data,error}=await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i,i+100),URL_TTL);if(error)throw error;
+   (data||[]).forEach(x=>{if(x.signedUrl)urlOf.set(x.path,x.signedUrl)})}
+  return urlOf}
+ // Nowe linki do wszystkich znanych zdjęć. Zwraca: „id projektu|stary adres” → nowy adres.
+ // Stary adres zostaje w pathOf, bo ostatnio zapisany projekt jeszcze go używa.
+ async function resign(){const all=[...pathOf.entries()],urlOf=await sign([...new Set(all.map(e=>e[1]))]),swap=new Map();
+  for(const[k,path]of all){const i=k.indexOf('|'),pid=k.slice(0,i),u=urlOf.get(path);if(u&&u!==k.slice(i+1)){pathOf.set(pid+'|'+u,path);swap.set(k,u)}}
+  return swap}
  // Odczytanie wątku: zapis od razu, poza kolejką zmian projektu.
  async function markRead(noteUuid,at,uid){const{error}=await sb.from('note_reads').upsert({note_id:noteUuid,user_id:uid,read_at:at},{onConflict:'note_id,user_id'});if(error)console.warn('note_reads',error.message)}
  // Akceptacja wersji przez klienta: wpis tworzy baza (data, autor), potem odczyt akceptacji projektu.
@@ -134,7 +144,13 @@ function createStore(sb,{isClient}){
  // Dane firmy: zapis od razu (tylko stolarz, pilnuje tego RLS).
  async function saveCompany(c){const{data,error}=await sb.from('company_settings').update(c).eq('id',true).select().maybeSingle();if(error)throw error;
   if(!data)throw new Error('Nie udało się zapisać: brak uprawnień albo tabeli company_settings (migracja).');company=data;return data}
- return{load,save,markRead,accept,saveCompany,get company(){return company},noteId:(pid,no)=>ids.get('n:'+pid+':'+no),get reads(){return reads},get clients(){return clients},subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
+ return{load,save,resign,markRead,accept,saveCompany,get company(){return company},noteId:(pid,no)=>ids.get('n:'+pid+':'+no),get reads(){return reads},get clients(){return clients},subscribe:f=>{subs.add(f);f(state);return()=>subs.delete(f)},get busy(){return pending>0}}}
+
+// Podmiana adresów zdjęć w projekcie (sw: „id projektu|stary adres” → nowy adres).
+function swapUrls(p,sw){let ch=false;const g=src=>{const u=sw.get(p.id+'|'+src);if(u){ch=true;return u}return src};
+ const versions=p.versions.map(v=>{const images={};for(const k in v.images)images[k]=g(v.images[k]);return{...v,images}});
+ const insp=p.insp?{...p.insp,photos:(p.insp.photos||[]).map(x=>({...x,src:g(x.src)}))}:p.insp;
+ return ch?{...p,versions,insp}:p}
 
 // Hook dla panelu: wczytuje projekty i zapisuje każdą zmianę.
 function useStore(user,role){
@@ -144,6 +160,11 @@ function useStore(user,role){
  useEffect(()=>{if(!store)return;setProjects(null);setLoadErr('');let live=true;
   store.load().then(ps=>{if(live){setClients(store.clients);setCompany(store.company);setReads(store.reads);setProjects(ps)}},e=>{if(live)setLoadErr(e&&e.message||String(e))});
   const off=store.subscribe(setSave);return()=>{live=false;off()}},[store,tick]);
+ // Odnawianie linków do zdjęć, zanim wygasną (zmienia tylko adresy zdjęć, nie dane projektu).
+ useEffect(()=>{if(!store)return;let last=Date.now(),busy=false;
+  const run=async()=>{if(busy)return;busy=true;try{const sw=await store.resign();last=Date.now();if(sw.size)setProjects(ps=>ps&&ps.map(p=>swapUrls(p,sw)))}catch(e){console.warn('Nie udało się odnowić linków do zdjęć',e)}finally{busy=false}};
+  const iv=setInterval(run,URL_REFRESH),vis=()=>{if(document.visibilityState==='visible'&&Date.now()-last>URL_REFRESH)run()};
+  document.addEventListener('visibilitychange',vis);return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',vis)}},[store,tick]);
  const timer=useRef(null);
  useEffect(()=>{if(!store||!projects)return;clearTimeout(timer.current);setSave(x=>x.status==='error'||x.status==='saving'?x:{...x,status:'saving'});timer.current=setTimeout(()=>{timer.current=null;store.save(projects)},600);
   return()=>{}},[store,projects]);

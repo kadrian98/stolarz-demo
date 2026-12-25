@@ -36,9 +36,10 @@ function StatusMenu({s,note,onPick,dis}){const[o,setO]=useState(false),ref=useRe
 
 // Wątek uwagi jako czat: zgłoszenie to pierwszy dymek, odpowiedzi w dymkach (moje po prawej),
 // zdarzenia (nowa wersja, zmiana statusu) jako szare wpisy pośrodku, narzędzia nad polem pisania.
-function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,onRename,onStatus,statusDis,sub,sname='Stolarz',ctag='Komentarz stolarza',ph='Napisz wiadomość…',mine=m=>m.a==='Stolarz',isNew=()=>false}){
+// Bez onReply (np. projekt zaakceptowany) zamiast pola wiadomości jest informacja offMsg.
+function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,onBack,onReply,offMsg='Odpowiedzi są wyłączone.',onRename,onStatus,statusDis,sub,sname='Stolarz',ctag='Komentarz stolarza',ph='Napisz wiadomość…',mine=m=>m.a==='Stolarz',isNew=()=>false}){
  const[v,setV]=useState(''),first=note.thread[0],rest=note.thread.slice(1),fn=rest.findIndex(m=>m.t==='msg'&&isNew(m)),who=m=>mine(m)?'Ty':m.a==='Klient'?(cname||'Klient'):m.a==='Stolarz'?sname:m.a,cm=note.kind==='comment';
- const send=()=>{const x=v.trim();if(!x)return;onReply(x);setV('')};
+ const send=()=>{const x=v.trim();if(!x||!onReply)return;onReply(x);setV('')};
  const bub=(m,cls,tag,k)=>html`<div class=${'msg tc-b'+(mine(m)?' me':'')+(isNew(m)?' new':'')+cls} key=${k}>${tag&&html`<span class="tc-tg">${tag}</span>`}<small>${who(m)} · ${fmt(m.d)}${isNew(m)&&html` <span class="nw">Nowe</span>`}</small><p>${m.x}</p></div>`;
  return html`<div class="panel tc" id=${tid}>
   <div class="tc-top"><button class="link" onClick=${onBack}>${backLabel}</button>${cm?html`<span class="tc-chip info"><i></i>${ctag}</span>`:html`<${StatusMenu} s=${s} note=${note} onPick=${onStatus} dis=${statusDis}/>`}</div>
@@ -49,11 +50,11 @@ function Thread({note,s,ctl,hdr,acts,tid,backLabel,cname,links,parent,openLink,o
   <div class="tc-chat">${bub(first,' first'+(cm?' c':''),cm?ctag:'Uwaga klienta','f')}
    ${rest.map((m,i)=>m.t==='ev'?html`<div class=${'tc-ev'+(m.k==='c'?' c':'')} key=${i}>${m.x} · ${fmt(m.d)}</div>`:
    html`${i===fn&&html`<div class="newsep" key=${'n'+i}><span>Nowe</span></div>`}${bub(m,'','',i)}`)}
-   ${!rest.some(m=>m.t==='msg')&&html`<p class="meta tc-none">Brak odpowiedzi. Napisz, jeśli masz pytanie.</p>`}</div>
+   ${!rest.some(m=>m.t==='msg')&&html`<p class="meta tc-none">${onReply?'Brak odpowiedzi. Napisz, jeśli masz pytanie.':'Brak odpowiedzi.'}</p>`}</div>
   ${(hdr||acts)&&html`<div class="tc-tools">${hdr}${acts}</div>`}
-  <div class="tc-comp"><textarea rows="1" placeholder=${ph} aria-label="Treść wiadomości" value=${v} onInput=${e=>{setV(e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,160)+'px'}}
+  ${!onReply?html`<p class="tc-off" role="status">${offMsg}</p>`:html`<div class="tc-comp"><textarea rows="1" placeholder=${ph} aria-label="Treść wiadomości" value=${v} onInput=${e=>{setV(e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,160)+'px'}}
     onKeyDown=${e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}}></textarea>
-   <button type="button" class="tc-send" aria-label="Wyślij" title="Wyślij (Enter)" disabled=${!v.trim()} onClick=${send}>➤</button></div></div>`}
+   <button type="button" class="tc-send" aria-label="Wyślij" title="Wyślij (Enter)" disabled=${!v.trim()} onClick=${send}>➤</button></div>`}</div>`}
 
 
 // Awatar: inicjały z imienia i nazwiska (np. „Anna Kowalska” → „AK”).

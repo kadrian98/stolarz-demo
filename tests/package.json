@@ -1,0 +1,14 @@
+{
+  "name": "stolarz-testy",
+  "private": true,
+  "description": "Testy panelu: reguły bazy (RLS) i testy w przeglądarce na atrapie Supabase.",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

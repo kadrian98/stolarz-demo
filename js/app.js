@@ -75,16 +75,18 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
  const seenFor=(p,n)=>seen&&seen.k===p.id+':'+n.id?rd.isNewFor(seen.at):()=>false;
  const nU=p=>p.notes.filter(n=>rd.unread(p,n)).length,totU=projects.filter(p=>!p.archived).reduce((a,p)=>a+nU(p),0);
  const accL=p=>(p.acc||[]).slice(-1)[0];
+ // Wersja zaakceptowana przez klienta jest zamrożona (pilnuje tego też baza).
+ const frozenV=(p,vn)=>(p.acc||[]).some(a=>a.n===vn);
 
  const pinsOf=(p,sh,vn,useF)=>{const vv=p.versions.find(x=>x.n===vn),isLp=vn===lat(p).n;return p.notes.filter(n=>n.shot===sh&&vv.pins[n.id]&&n.from<=vn&&(!useF||!flt.length||flt.includes(st(n,vn))||n.id===sel)).map(n=>({id:n.id,status:st(n,vn),drag:moving===n.id&&isLp,unread:rd.unread(p,n),...vv.pins[n.id]}))};
- const ThreadFor=(p,n,vn,onBack,bl,openLink)=>{const Lp=lat(p),isLp=vn===Lp.n,mv=moving===n.id&&isLp,s=st(n,vn),cm=n.kind==='comment';
+ const ThreadFor=(p,n,vn,onBack,bl,openLink)=>{const Lp=lat(p),isLp=vn===Lp.n,mv=moving===n.id&&isLp,s=st(n,vn),cm=n.kind==='comment',fz=isLp&&!cm&&frozenV(p,vn);
   return html`<${Thread} key=${p.id+'-'+n.id} tid="thread" cname=${(p.client.name||'').trim()} backLabel=${bl} note=${n} s=${s} openLink=${openLink} isNew=${seenFor(p,n)}
    links=${cm?[]:p.notes.filter(c=>c.kind==='comment'&&c.parent===n.id)} parent=${cm&&n.parent?p.notes.find(x=>x.id===n.parent):null}
    sub=${'Ujęcie '+n.shot+' · wersja '+vn+(isLp?'':' (starsza)')} ph=${isClient?'Napisz do stolarza…':'Napisz do klienta…'}
-   onStatus=${!isClient&&!cm?k=>setStatus(p,n.id,k):null} statusDis=${!isLp}
-   ctl=${(mv||!isLp)&&!isClient&&html`<div class="ctl">${mv&&html`<p class="ok" style=${{margin:0}}>Przeciągnij pinezkę albo kliknij nowe miejsce na zdjęciu, potem „Gotowe”.</p>`}${!isLp&&html`<p class="meta" style=${{margin:0}}>To starsza wersja. Status zmienisz w najnowszej wersji (${Lp.n}).</p>`}</div>`}
-   hdr=${!isClient&&isLp&&html`<button class=${'btn sm '+(mv?'':'sec')} onClick=${()=>{setShot(n.shot);setMoving(mv?null:n.id)}}>${mv?'✓ Gotowe':'✥ Przesuń pinezkę'}</button>`}
-   acts=${!isClient&&isLp&&html`${!cm&&s==='open'&&html`<button class="btn sm sec" onClick=${()=>start(p,n)}>⬆ Wgraj poprawkę</button>`}${s==='done'&&html`<button class="btn sm sec" onClick=${()=>setStatus(p,n.id,'closed')}>Zamknij temat</button>`}
+   onStatus=${!isClient&&!cm?k=>setStatus(p,n.id,k):null} statusDis=${!isLp||fz}
+   ctl=${(mv||!isLp||fz)&&!isClient&&html`<div class="ctl">${fz&&html`<p class="meta" style=${{margin:0}}>Klient zaakceptował wersję ${vn}, więc jest zamrożona. Zmiany wprowadzisz w nowej wersji (przycisk „⬆ Nowa wersja” pod zdjęciem).</p>`}${mv&&html`<p class="ok" style=${{margin:0}}>Przeciągnij pinezkę albo kliknij nowe miejsce na zdjęciu, potem „Gotowe”.</p>`}${!isLp&&html`<p class="meta" style=${{margin:0}}>To starsza wersja. Status zmienisz w najnowszej wersji (${Lp.n}).</p>`}</div>`}
+   hdr=${!isClient&&isLp&&!fz&&html`<button class=${'btn sm '+(mv?'':'sec')} onClick=${()=>{setShot(n.shot);setMoving(mv?null:n.id)}}>${mv?'✓ Gotowe':'✥ Przesuń pinezkę'}</button>`}
+   acts=${!isClient&&isLp&&html`${!cm&&s==='open'&&!fz&&html`<button class="btn sm sec" onClick=${()=>start(p,n)}>⬆ Wgraj poprawkę</button>`}${s==='done'&&!fz&&html`<button class="btn sm sec" onClick=${()=>setStatus(p,n.id,'closed')}>Zamknij temat</button>`}
     ${!cm&&html`<button class="btn sm sec cm" onClick=${()=>{setMoving(null);setShot(n.shot);setAdding({pid:p.id,parent:n.id,kind:'comment',text:'',shot:n.shot})}}>＋ Niebieski komentarz</button>`}
     ${cm&&html`<button class="btn sm sec" onClick=${()=>delNote(p,n.id)}>Usuń komentarz</button>`}`}
    onBack=${onBack} onReply=${x=>add(p.id,n.id,x)} onRename=${isClient?null:x=>upd(p.id,n.id,m=>({...m,name:x}))}/>`};
@@ -128,9 +130,10 @@ function Panel({user,role,onOut,projects,setProjects,clients=[],onClient=()=>{},
   <div class="grid"><div><${Stage} src=${V.images[shot]} sel=${sel} hide=${hide&&!mv&&!adding} onHide=${()=>setHide(!hide)} cshow=${cshow} onCom=${()=>setCshow(!cshow)} info=${id=>info(P,id)} pins=${pins} onPin=${id=>{if(id>0){setSel(id);if(moving&&moving!==id)setMoving(null)}}}
     onMove=${mv?(id,x,y)=>movePin(P,id,x,y):null} onAdd=${adding?(x,y)=>setAdding({...adding,x,y,shot}):mv?(x,y)=>movePin(P,cur.id,x,y):null}/>
    <div class="thumbs">${shots.map(s=>html`<button key=${s} class=${s===shot?'on':''} onClick=${()=>setShot(s)} aria-label=${'Ujęcie '+s}><img src=${V.images[s]} alt=${'Ujęcie '+s}/></button>`)}
-    <div class="addb">${!(isClient&&P.clientLock)&&html`<button class="btn sm sec" disabled=${!isL} onClick=${begin('issue')}>＋ Dodaj uwagę</button>`}${!isClient&&html`<button class="btn sm sec cm" disabled=${!isL} onClick=${begin('comment')}>＋ Dodaj komentarz</button>`}</div></div>
+    <div class="addb">${!(isClient&&P.clientLock)&&html`<button class="btn sm sec" disabled=${!isL||frozenV(P,ver)} onClick=${begin('issue')}>＋ Dodaj uwagę</button>`}${!isClient&&html`<button class="btn sm sec cm" disabled=${!isL} onClick=${begin('comment')}>＋ Dodaj komentarz</button>`}${!isClient&&isL&&html`<button class="btn sm sec" onClick=${()=>start(P,null)}>⬆ Nowa wersja</button>`}</div></div>
+   ${!isClient&&isL&&frozenV(P,ver)&&html`<p class="meta">Klient zaakceptował wersję ${ver}. Jest zamrożona: zdjęć i pinezek uwag nie da się w niej zmienić. Kolejne zmiany wgraj jako nową wersję.</p>`}
    ${!isL&&html`<p class="meta">Podgląd starszej wersji ${ver}. Aktualna to wersja ${L.n}.</p>`}
-   ${isClient?P.clientLock&&html`<p class="meta">Stolarz wyłączył dodawanie uwag w tym projekcie.</p>`:html`<label class="chk lock"><input type="checkbox" checked=${!P.clientLock} onChange=${e=>setProj(P.id,q=>({...q,clientLock:!e.target.checked}))}/>Klient może dodawać uwagi</label>`}</div>
+   ${isClient?P.clientLock&&html`<p class="meta">Stolarz wyłączył dodawanie uwag w tym projekcie.</p>`:html`<label class="chk lock"><input type="checkbox" checked=${!P.clientLock} onChange=${e=>setProj(P.id,q=>({...q,clientLock:!e.target.checked}))}/>Klient może dodawać uwagi i odpowiadać</label>`}</div>
   <div>${adding&&adding.pid===P.id?AddPanel():cur?ThreadFor(P,cur,ver,()=>{setSel(null);setMoving(null)},'← Wszystkie wątki',c=>{setSel(c.id);setShot(c.shot)}):
    html`<div class="panel"><div class="bar" style=${{marginBottom:10}}><b>Wątki w projekcie</b><button class=${'btn sm sec'+(flt.length?' act':'')} aria-expanded=${fo} onClick=${()=>setFo(!fo)}>Filtruj${flt.length?' ('+flt.length+')':''} ${fo?'▴':'▾'}</button></div>
     ${fo&&html`<div class="fopts">${FOPT.map(([k,l])=>html`<label class="chk" key=${k}><input type="checkbox" checked=${flt.includes(k)} onChange=${()=>setFlt(flt.includes(k)?flt.filter(x=>x!==k):[...flt,k])}/>${l} <span class="meta">${cnt(k)}</span></label>`)}${flt.length>0&&html`<button class="link" onClick=${()=>setFlt([])}>Wyczyść filtr</button>`}</div>`}

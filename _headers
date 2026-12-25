@@ -1,0 +1,15 @@
+# Nagłówki bezpieczeństwa dla Cloudflare Pages (plik czyta Cloudflare, przeglądarka go nie widzi).
+#
+# Content-Security-Policy: skąd strona może ładować skrypty, zdjęcia i z kim się łączyć.
+#   Skrypty tylko z tej strony (biblioteki są w vendor/), dane i zdjęcia tylko z projektu Supabase.
+#   Zmiana projektu Supabase (np. nowy adres w js/config.js) wymaga zmiany adresu także tutaj.
+# X-Frame-Options / frame-ancestors: nikt nie osadzi panelu w swojej stronie (ochrona przed podstępnym klikaniem).
+# Referrer-Policy: zewnętrzne strony nie dostają pełnego adresu panelu.
+# Permissions-Policy: panel nie prosi o kamerę, mikrofon ani lokalizację.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ssgarqbxrtzqtydadutu.supabase.co; connect-src 'self' data: blob: https://ssgarqbxrtzqtydadutu.supabase.co wss://ssgarqbxrtzqtydadutu.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000
