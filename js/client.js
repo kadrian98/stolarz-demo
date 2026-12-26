@@ -7,7 +7,7 @@ const CGR=[['open','Czekają na poprawkę'],['done','Poprawione'],['closed','Zam
 
 function ClientPanel({user,name,company=null,onOut,projects,setProjects,rd=RD0,accept,save,retry}){
  const act=projects.filter(p=>!p.archived),list=act.length?act:projects;
- const[pid,setPid]=useState(list[0]&&list[0].id),[ver,setVer]=useState(null),[shot,setShot]=useState(null),[sel,setSel]=useState(null),
+ const[pid,setPid]=useState(()=>{const p=list.find(hasShots)||list[0];return p&&p.id}),[ver,setVer]=useState(null),[shot,setShot]=useState(null),[sel,setSel]=useState(null),
   [adding,setAdding]=useState(null),[tab,setTab]=useState('uwagi'),[seen,setSeen]=useState(null),[am,setAm]=useState(null),[lu,setLu]=useState(''),[ln,setLn]=useState(''),[ierr,setIerr]=useState(''),
   [thm,setThm]=useState(()=>{try{return localStorage.getItem('ps-theme')==='dark'?'dark':'warm'}catch(e){return'warm'}});
  useEffect(()=>{document.documentElement.setAttribute('data-theme',thm);try{localStorage.setItem('ps-theme',thm)}catch(e){}},[thm]);
@@ -24,6 +24,10 @@ function ClientPanel({user,name,company=null,onOut,projects,setProjects,rd=RD0,a
   <div class="who">${SaveBadge(save,retry)}<${Av} name=${name} title=${user.email}/><span class="meta" title=${user.email}>${user.email}</span><button class="thm" onClick=${()=>setThm(thm==='dark'?'warm':'dark')} aria-label=${thm==='dark'?'Przełącz na jasny motyw':'Przełącz na ciemny motyw'}><span class="ti">${thm==='dark'?'☀':'☾'}</span><span class="tl">${thm==='dark'?'Jasny':'Ciemny'}</span></button><button class="thm" onClick=${onOut}>Wyloguj</button></div></header>`;
  if(!P)return html`<div class="wrap">${header}<div class="panel cempty"><h1>Twój projekt jest w przygotowaniu</h1><p class="meta">Wykonawca jeszcze nie dodał wizualizacji. Gdy to zrobi, zobaczysz ją tutaj.</p></div>${foot}</div>`;
 
+ // Projekt założony bez zdjęć: klient widzi tylko informację, bez uwag i akceptacji.
+ if(!hasShots(P))return html`<div class="wrap cview">${header}
+  ${list.length>1&&html`<div class="seg cprojs" role="tablist" aria-label="Twoje projekty">${list.map(p=>html`<button key=${p.id} class=${p.id===P.id?'on':''} onClick=${()=>{setPid(p.id);setVer(null);setShot(null);setSel(null);setAdding(null);setTab('uwagi')}}>${p.name}</button>`)}</div>`}
+  <div class="panel cempty"><h1>${P.name}</h1><p class="meta">Projekt jest w przygotowaniu. Gdy wykonawca doda wizualizacje, zobaczysz je tutaj.</p></div>${foot}</div>`;
  const L=lat(P),vn=ver&&P.versions.some(v=>v.n===ver)?ver:L.n,V=P.versions.find(v=>v.n===vn),isL=vn===L.n,shots=shotsOf(V),sh=shots.includes(shot)?shot:shots[0];
  const notes=P.notes.filter(n=>n.kind!=='comment'&&n.from<=vn),cnt=k=>notes.filter(n=>st(n,vn)===k).length,cur=notes.find(n=>n.id===sel),locked=!!P.clientLock;
  const pins=notes.filter(n=>n.shot===sh&&V.pins[n.id]).map(n=>({id:n.id,status:st(n,vn),unread:rd.unread(P,n),...V.pins[n.id]}));

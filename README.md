@@ -42,6 +42,10 @@ docs/                 dokumentacja SmartStolarz AI: współpraca agentów, forma
 
 Skrypty to zwykłe pliki `<script src>` ładowane po kolei. Kolejność w `index.html` ma znaczenie: późniejsze pliki korzystają z tego, co zdefiniowały wcześniejsze.
 
+## Projekt bez zdjęć
+
+Do założenia projektu wystarczy nazwa. Zdjęcia (do 4 ujęć) można dodać później w zakładce „Wizualizacje”: trafiają do wersji 1. Do tego czasu klient przypisany do projektu widzi tylko informację „Projekt jest w przygotowaniu” i nie może dodawać uwag ani akceptować.
+
 ## Uruchomienie na komputerze
 
 Najlepiej przez prosty serwer lokalny, np. w folderze projektu:
