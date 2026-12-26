@@ -36,6 +36,7 @@ tests/                testy automatyczne (reguły bazy i panel w przeglądarce)
 .github/workflows/    uruchamianie testów przy każdym pull requeście
 .claude/agents/       agenci SmartStolarz AI dla Claude Code (nie są częścią strony)
 furniture-knowledge/  baza wiedzy i przypadki testowe dla agentów
+engine/               silnik obliczeniowy SmartStolarz AI (TypeScript, niepodłączony do strony)
 docs/                 dokumentacja SmartStolarz AI: współpraca agentów, format projektu, architektura
 ```
 
