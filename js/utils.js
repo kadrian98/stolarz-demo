@@ -8,6 +8,7 @@ const st=(n,v)=>n.kind==='comment'?'info':n.closedIn!=null&&v>=n.closedIn?'close
 const lbl=n=>n.name||(n.kind==='comment'?'Komentarz nr ':'Uwaga nr ')+n.id;
 const lat=p=>p.versions[p.versions.length-1];
 const shotsOf=v=>Object.keys(v.images).map(Number);
+const hasShots=p=>shotsOf(lat(p)).length>0;// projekt można założyć bez zdjęć
 const okT=f=>/^image\/(jpeg|png|webp)$/.test(f.type);
 const money=v=>(+v||0).toLocaleString('pl-PL')+' zł';
 const T=(a,d,x)=>({t:'msg',a,d,x});

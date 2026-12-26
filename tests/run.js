@@ -14,6 +14,7 @@ const SERIES = [
   ['e2e/01-zapis.js', 'e2e/05-firma.js'],
   ['e2e/01-zapis.js', 'e2e/06-regulamin.js'],
   ['e2e/01-zapis.js', 'e2e/07-etap1.js'],
+  ['e2e/01-zapis.js', 'e2e/08-wygoda.js'],
 ];
 
 (async () => {
