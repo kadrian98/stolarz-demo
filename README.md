@@ -34,6 +34,10 @@ supabase/functions/   funkcja invite-client (zakładanie kont klientów)
 supabase/config.toml  konfiguracja dla integracji Supabase z GitHubem
 tests/                testy automatyczne (reguły bazy i panel w przeglądarce)
 .github/workflows/    uruchamianie testów przy każdym pull requeście
+.claude/agents/       agenci SmartStolarz AI dla Claude Code (nie są częścią strony)
+furniture-knowledge/  baza wiedzy i przypadki testowe dla agentów
+engine/               silnik obliczeniowy SmartStolarz AI (TypeScript, niepodłączony do strony)
+docs/                 dokumentacja SmartStolarz AI: współpraca agentów, format projektu, architektura
 ```
 
 Skrypty to zwykłe pliki `<script src>` ładowane po kolei. Kolejność w `index.html` ma znaczenie: późniejsze pliki korzystają z tego, co zdefiniowały wcześniejsze.

@@ -1,0 +1,997 @@
+{
+  "wersja_formatu": "0.1",
+  "projekt_id": "TC-001",
+  "nazwa": "Szafka wisząca dwudrzwiowa",
+  "wersja": 1,
+  "stan": "DO_KONTROLI",
+  "profil_stolarza": "TEST-01",
+  "zrodla": [
+    {
+      "id": "Z1",
+      "plik": "wejscie/opis.md",
+      "opis": "wiadomość użytkownika"
+    },
+    {
+      "id": "Z2",
+      "plik": "wejscie/profil-testowy.md",
+      "opis": "profil stolarza"
+    }
+  ],
+  "wymiary_zewnetrzne": {
+    "szerokosc": 800,
+    "wysokosc": 720,
+    "glebokosc": 320
+  },
+  "parametry": [
+    {
+      "id": "szerokosc",
+      "nazwa": "Szerokość zewnętrzna",
+      "wartosc": 800,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/opis.md",
+      "wzor": null
+    },
+    {
+      "id": "wysokosc",
+      "nazwa": "Wysokość zewnętrzna",
+      "wartosc": 720,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/opis.md",
+      "wzor": null
+    },
+    {
+      "id": "glebokosc",
+      "nazwa": "Głębokość z frontem i plecami",
+      "wartosc": 320,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/opis.md",
+      "wzor": null
+    },
+    {
+      "id": "gr_korpus",
+      "nazwa": "Grubość płyty korpusu",
+      "wartosc": 18,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "gr_front",
+      "nazwa": "Grubość frontu",
+      "wartosc": 18,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "gr_plecy",
+      "nazwa": "Grubość pleców",
+      "wartosc": 3,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "gr_obrzeza",
+      "nazwa": "Grubość obrzeża",
+      "wartosc": 1,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "odstep_frontu",
+      "nazwa": "Odstęp frontu od krawędzi korpusu",
+      "wartosc": 2,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "szczelina_frontow",
+      "nazwa": "Szczelina między frontami",
+      "wartosc": 3,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "odstep_od_czola",
+      "nazwa": "Odstęp frontu od czoła korpusu",
+      "wartosc": 2,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "luz_polki",
+      "nazwa": "Luz półki ruchomej na stronę",
+      "wartosc": 1,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "cofniecie_polki",
+      "nazwa": "Cofnięcie półki od przodu korpusu",
+      "wartosc": 20,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "pomniejszenie_plecow",
+      "nazwa": "Pomniejszenie pleców na stronę",
+      "wartosc": 1,
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/profil-testowy.md",
+      "wzor": null
+    },
+    {
+      "id": "gl_korpusu",
+      "nazwa": "Głębokość boków i wieńców",
+      "wartosc": 297,
+      "status": "OBLICZONE",
+      "zrodlo": null,
+      "wzor": "glebokosc - gr_plecy - gr_front - odstep_od_czola"
+    },
+    {
+      "id": "szer_wewn",
+      "nazwa": "Szerokość wewnętrzna",
+      "wartosc": 764,
+      "status": "OBLICZONE",
+      "zrodlo": null,
+      "wzor": "szerokosc - 2 * gr_korpus"
+    }
+  ],
+  "segmenty": [
+    {
+      "id": "S1",
+      "nazwa": "Szafka"
+    }
+  ],
+  "korpusy": [
+    {
+      "id": "K1",
+      "segment_id": "S1",
+      "nazwa": "Korpus szafki",
+      "pozycja": {
+        "x": 0,
+        "y": 20,
+        "z": 0
+      },
+      "wymiary": {
+        "szerokosc": 800,
+        "wysokosc": 720,
+        "glebokosc": 300
+      }
+    }
+  ],
+  "elementy": [
+    {
+      "id": "K1-BL-01",
+      "nazwa": "Bok lewy",
+      "korpus_id": "K1",
+      "dlugosc": 720,
+      "szerokosc": 297,
+      "grubosc": 18,
+      "wymiar_ciecia": {
+        "dlugosc": 718,
+        "szerokosc": 296
+      },
+      "ilosc": 1,
+      "material": "Płyta laminowana",
+      "dekor": "biały",
+      "uslojenie": "BRAK_USLOJENIA",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "dlugosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "szerokosc_2": {
+          "typ": "ABS",
+          "grubosc": 1
+        }
+      },
+      "pozycje": [
+        {
+          "x": 0,
+          "y": 20,
+          "z": 0
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "Z",
+        "szerokosc": "Y",
+        "grubosc": "X"
+      },
+      "obrobka": [
+        {
+          "rodzaj": "wiercenie pod łączenie korpusu",
+          "opis": null,
+          "status": "BRAK"
+        },
+        {
+          "rodzaj": "wiercenie pod zawiasy",
+          "opis": null,
+          "status": "BRAK"
+        },
+        {
+          "rodzaj": "otwory pod podpórki półki",
+          "opis": null,
+          "status": "BRAK"
+        },
+        {
+          "rodzaj": "obróbka pod zawieszki",
+          "opis": null,
+          "status": "BRAK"
+        }
+      ],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "wysokosc"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "gl_korpusu"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": null
+    },
+    {
+      "id": "K1-BP-01",
+      "nazwa": "Bok prawy",
+      "korpus_id": "K1",
+      "dlugosc": 720,
+      "szerokosc": 297,
+      "grubosc": 18,
+      "wymiar_ciecia": {
+        "dlugosc": 719,
+        "szerokosc": 296
+      },
+      "ilosc": 1,
+      "material": "Płyta laminowana",
+      "dekor": "biały",
+      "uslojenie": "BRAK_USLOJENIA",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "dlugosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_1": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_2": {
+          "typ": "ABS",
+          "grubosc": 1
+        }
+      },
+      "pozycje": [
+        {
+          "x": 782,
+          "y": 20,
+          "z": 0
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "Z",
+        "szerokosc": "Y",
+        "grubosc": "X"
+      },
+      "obrobka": [
+        {
+          "rodzaj": "wiercenie pod łączenie korpusu",
+          "opis": null,
+          "status": "BRAK"
+        },
+        {
+          "rodzaj": "wiercenie pod zawiasy",
+          "opis": null,
+          "status": "BRAK"
+        },
+        {
+          "rodzaj": "otwory pod podpórki półki",
+          "opis": null,
+          "status": "BRAK"
+        },
+        {
+          "rodzaj": "obróbka pod zawieszki",
+          "opis": null,
+          "status": "BRAK"
+        }
+      ],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "wysokosc"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "gl_korpusu"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": null
+    },
+    {
+      "id": "K1-WD-01",
+      "nazwa": "Wieniec dolny",
+      "korpus_id": "K1",
+      "dlugosc": 782,
+      "szerokosc": 297,
+      "grubosc": 18,
+      "wymiar_ciecia": {
+        "dlugosc": 782,
+        "szerokosc": 296
+      },
+      "ilosc": 1,
+      "material": "Płyta laminowana",
+      "dekor": "biały",
+      "uslojenie": "BRAK_USLOJENIA",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "dlugosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_1": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        }
+      },
+      "pozycje": [
+        {
+          "x": 18,
+          "y": 20,
+          "z": 0
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "X",
+        "szerokosc": "Y",
+        "grubosc": "Z"
+      },
+      "obrobka": [
+        {
+          "rodzaj": "wiercenie pod łączenie korpusu",
+          "opis": null,
+          "status": "BRAK"
+        }
+      ],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "szerokosc - gr_korpus"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "gl_korpusu"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": null
+    },
+    {
+      "id": "K1-WG-01",
+      "nazwa": "Wieniec górny",
+      "korpus_id": "K1",
+      "dlugosc": 764,
+      "szerokosc": 297,
+      "grubosc": 18,
+      "wymiar_ciecia": {
+        "dlugosc": 764,
+        "szerokosc": 296
+      },
+      "ilosc": 1,
+      "material": "Płyta laminowana",
+      "dekor": "biały",
+      "uslojenie": "BRAK_USLOJENIA",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "dlugosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_1": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        }
+      },
+      "pozycje": [
+        {
+          "x": 18,
+          "y": 20,
+          "z": 702
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "X",
+        "szerokosc": "Y",
+        "grubosc": "Z"
+      },
+      "obrobka": [
+        {
+          "rodzaj": "wiercenie pod łączenie korpusu",
+          "opis": null,
+          "status": "BRAK"
+        }
+      ],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "szer_wewn"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "gl_korpusu"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": null
+    },
+    {
+      "id": "K1-PR-01",
+      "nazwa": "Półka ruchoma",
+      "korpus_id": "K1",
+      "dlugosc": 762,
+      "szerokosc": 297,
+      "grubosc": 18,
+      "wymiar_ciecia": {
+        "dlugosc": 762,
+        "szerokosc": 296
+      },
+      "ilosc": 1,
+      "material": "Płyta laminowana",
+      "dekor": "biały",
+      "uslojenie": "BRAK_USLOJENIA",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "dlugosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_1": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        }
+      },
+      "pozycje": [
+        {
+          "x": 19,
+          "y": 20,
+          "z": 351
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "X",
+        "szerokosc": "Y",
+        "grubosc": "Z"
+      },
+      "obrobka": [],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "szer_wewn - 2 * luz_polki"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "gl_korpusu"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "pozycje": {
+          "status": "PROPONOWANE",
+          "zrodlo": "środek wysokości; wysokość półki nie została podana"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": "Położenie na wysokości jest propozycją i nie wpływa na wymiar formatki."
+    },
+    {
+      "id": "K1-PL-01",
+      "nazwa": "Plecy",
+      "korpus_id": "K1",
+      "dlugosc": 798,
+      "szerokosc": 718,
+      "grubosc": 3,
+      "wymiar_ciecia": {
+        "dlugosc": 798,
+        "szerokosc": 718
+      },
+      "ilosc": 1,
+      "material": "HDF",
+      "dekor": "biały",
+      "uslojenie": "BRAK_USLOJENIA",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "dlugosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_1": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        },
+        "szerokosc_2": {
+          "typ": "BEZ_OBRZEZA",
+          "grubosc": 0
+        }
+      },
+      "pozycje": [
+        {
+          "x": 1,
+          "y": 317,
+          "z": 1
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "X",
+        "szerokosc": "Z",
+        "grubosc": "Y"
+      },
+      "obrobka": [
+        {
+          "rodzaj": "obróbka pod zawieszki",
+          "opis": null,
+          "status": "BRAK"
+        }
+      ],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "szerokosc - 2 * pomniejszenie_plecow"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "wysokosc - 2 * pomniejszenie_plecow"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": null
+    },
+    {
+      "id": "K1-FL-01",
+      "nazwa": "Front lewy",
+      "korpus_id": "K1",
+      "dlugosc": 716,
+      "szerokosc": 397.5,
+      "grubosc": 18,
+      "wymiar_ciecia": {
+        "dlugosc": 714,
+        "szerokosc": 395.5
+      },
+      "ilosc": 1,
+      "material": "Płyta laminowana",
+      "dekor": "Dąb Testowy",
+      "uslojenie": "WZDLUZ_DLUGOSCI",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "dlugosc_2": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "szerokosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "szerokosc_2": {
+          "typ": "ABS",
+          "grubosc": 1
+        }
+      },
+      "pozycje": [
+        {
+          "x": 2,
+          "y": 0,
+          "z": 2
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "Z",
+        "szerokosc": "X",
+        "grubosc": "Y"
+      },
+      "obrobka": [
+        {
+          "rodzaj": "wiercenie pod zawiasy",
+          "opis": null,
+          "status": "BRAK"
+        }
+      ],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "wysokosc - 2 * odstep_frontu"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "(szerokosc - 2 * odstep_frontu - 1) / 2"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "uslojenie": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": null
+    },
+    {
+      "id": "K1-FP-01",
+      "nazwa": "Front prawy",
+      "korpus_id": "K1",
+      "dlugosc": 716,
+      "szerokosc": 397.5,
+      "grubosc": 18,
+      "wymiar_ciecia": {
+        "dlugosc": 714,
+        "szerokosc": 395.5
+      },
+      "ilosc": 1,
+      "material": "Płyta laminowana",
+      "dekor": "Dąb Testowy",
+      "uslojenie": "WZDLUZ_SZEROKOSCI",
+      "obrzeza": {
+        "dlugosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "dlugosc_2": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "szerokosc_1": {
+          "typ": "ABS",
+          "grubosc": 1
+        },
+        "szerokosc_2": {
+          "typ": "ABS",
+          "grubosc": 1
+        }
+      },
+      "pozycje": [
+        {
+          "x": 400.5,
+          "y": 0,
+          "z": 2
+        }
+      ],
+      "orientacja": {
+        "dlugosc": "Z",
+        "szerokosc": "X",
+        "grubosc": "Y"
+      },
+      "obrobka": [
+        {
+          "rodzaj": "wiercenie pod zawiasy",
+          "opis": null,
+          "status": "BRAK"
+        }
+      ],
+      "pochodzenie": {
+        "dlugosc": {
+          "status": "OBLICZONE",
+          "wzor": "wysokosc - 2 * odstep_frontu"
+        },
+        "szerokosc": {
+          "status": "OBLICZONE",
+          "wzor": "(szerokosc - 2 * odstep_frontu - 1) / 2"
+        },
+        "dekor": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "uslojenie": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/opis.md"
+        },
+        "grubosc": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "material": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "obrzeza": {
+          "status": "POTWIERDZONE",
+          "zrodlo": "wejscie/profil-testowy.md"
+        },
+        "wymiar_ciecia": {
+          "status": "OBLICZONE",
+          "wzor": "wymiar gotowy - obrzeża na danym wymiarze"
+        }
+      },
+      "uwagi": null
+    }
+  ],
+  "okucia": [
+    {
+      "id": "OK-01",
+      "nazwa": "Zawias frontu",
+      "producent": "OkuciaTest",
+      "model": "ZT-110",
+      "ilosc": 4,
+      "korpus_id": "K1",
+      "elementy": [
+        "K1-FL-01",
+        "K1-FP-01",
+        "K1-BL-01",
+        "K1-BP-01"
+      ],
+      "parametry": {
+        "srednica_puszki": 35,
+        "glebokosc_puszki": 13
+      },
+      "status": "POTWIERDZONE",
+      "zrodlo": "wejscie/opis.md"
+    },
+    {
+      "id": "OK-02",
+      "nazwa": "Zawieszka szafki",
+      "producent": null,
+      "model": null,
+      "ilosc": null,
+      "korpus_id": "K1",
+      "elementy": [
+        "K1-BL-01",
+        "K1-BP-01"
+      ],
+      "parametry": null,
+      "status": "BRAK",
+      "zrodlo": null
+    },
+    {
+      "id": "OK-03",
+      "nazwa": "Podpórka półki",
+      "producent": null,
+      "model": null,
+      "ilosc": null,
+      "korpus_id": "K1",
+      "elementy": [
+        "K1-PR-01"
+      ],
+      "parametry": null,
+      "status": "BRAK",
+      "zrodlo": null
+    },
+    {
+      "id": "OK-04",
+      "nazwa": "Łączniki korpusu",
+      "producent": null,
+      "model": null,
+      "ilosc": null,
+      "korpus_id": "K1",
+      "elementy": [
+        "K1-BL-01",
+        "K1-BP-01",
+        "K1-WD-01",
+        "K1-WG-01"
+      ],
+      "parametry": null,
+      "status": "BRAK",
+      "zrodlo": null
+    }
+  ],
+  "dane_do_rysunkow": {
+    "widoki": [
+      "przód z frontami",
+      "przód bez frontów",
+      "bok",
+      "przekrój pionowy"
+    ],
+    "wymiary": [
+      "szerokosc",
+      "wysokosc",
+      "glebokosc",
+      "szer_wewn",
+      "gl_korpusu",
+      "szczelina_frontow"
+    ]
+  },
+  "pytania": [
+    {
+      "id": "P-02",
+      "tresc": "Jaki producent i model zawieszek oraz z czego jest ściana?",
+      "blokujace": false,
+      "wplyw": "nośność i sposób zawieszenia, ewentualne wycięcia w plecach"
+    },
+    {
+      "id": "P-03",
+      "tresc": "Jak łączony jest korpus i czym mocowane są plecy?",
+      "blokujace": false,
+      "wplyw": "wiercenia w bokach i wieńcach, sztywność korpusu"
+    },
+    {
+      "id": "P-04",
+      "tresc": "Na jakiej wysokości ma być półka i jaki jest zakres regulacji?",
+      "blokujace": false,
+      "wplyw": "nawierty i podpórki"
+    },
+    {
+      "id": "P-05",
+      "tresc": "Czy fronty mają być na stałe bez uchwytów, czy uchwyty będą dobrane później?",
+      "blokujace": false,
+      "wplyw": "wiercenia we frontach"
+    }
+  ],
+  "historia_zmian": [
+    {
+      "wersja": 1,
+      "opis": "pierwsza wersja",
+      "powod": null
+    }
+  ]
+}
